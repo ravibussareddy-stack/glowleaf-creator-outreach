@@ -24,7 +24,7 @@ CONFIRMED  NEGOTIATING     CLARIFYING     ESCALATED       DECLINED
            (offer ≤ max,   (asked once)   (email: [INV-x]
             wait for yes)                  ESCALATION [INV-x])
                      │
-  cron → /api/tick every 15 min: 1 reminder after 45 min silence → NO_RESPONSE after 45 more
+  cron-job.org → /api/tick every 15 min: 1 reminder after 45 min silence → NO_RESPONSE after 45 more
                      │
    all settled ──► one email: "[INV-001, …] Creator outreach summary"
                     INV-001 | CONFIRMED | 12000
@@ -80,10 +80,10 @@ Example (standard ₹10,000, max ₹14,000, creator keeps asking ₹12,000): ₹
 1. Import this repo in Vercel (framework preset: **Other**).
 2. **Storage → Marketplace → Upstash Redis** (free). This sets `KV_REST_API_URL` / `KV_REST_API_TOKEN`. **Required:** uploads are refused on Vercel without it, because function instances don't share `/tmp`.
 3. Environment variables (see `.env.example`):
-   `GMAIL_USER`, `GMAIL_APP_PASSWORD` (Google Account → Security → App passwords), `GEMINI_API_KEY`, `REPLY_WEBHOOK_SECRET`, `CRON_SECRET`.
+   `GMAIL_USER`, `GMAIL_APP_PASSWORD` (Google Account → Security → App passwords), `GEMINI_API_KEY` (or several: `GEMINI_API_KEY1`, `GEMINI_API_KEY2`, …; each is tried in turn if one fails or hits a rate limit), `GEMINI_MODEL` (optional), `REPLY_WEBHOOK_SECRET`, `CRON_SECRET`.
 4. Deploy, then open `https://<app>.vercel.app` and upload the roster (no password).
 5. **Replies:** install `scripts/gmail-forwarder.gs` as a Google Apps Script on the same Gmail account (instructions at the top of the file). It forwards new `[INV-…]` replies to `/api/reply` every 5 minutes.
-6. **Reminders:** handled by the Vercel cron job in `vercel.json`, which calls `/api/tick` every 15 minutes. Vercel adds `Authorization: Bearer <CRON_SECRET>` automatically once `CRON_SECRET` is set. A 15-minute schedule needs a Vercel plan that allows sub-daily crons (Pro). On Hobby, point an external cron service (e.g. cron-job.org) at `GET /api/tick` with the same header instead.
+6. **Reminders:** create a job on **cron-job.org** that calls `GET https://<app>.vercel.app/api/tick` **every 15 minutes**, with the header `Authorization: Bearer <CRON_SECRET>`. A test run should return `{"ok":true,…}`; a `401` means the header doesn't match. The daily Vercel cron in `vercel.json` is only a backup, because Hobby allows one run per day. Don't make the cron-job.org schedule daily: the 45-minute reminder and no-response steps, and the summary, only move forward when the tick runs.
 
 ## API
 
@@ -107,4 +107,5 @@ With no Gmail credentials, emails are not sent. They are written to `data/outbox
 
 - State is a single JSON document. Two replies processed at the same instant could overwrite each other. That is fine at Glowleaf's volume (about 15 creators per campaign); move to per-invite keys or Postgres if volume grows.
 - Escalated invitations are closed in the system; the manager replies to the creator herself.
-- Without `GEMINI_API_KEY`, replies are labelled by keyword rules only. That is weaker on free-form text, but the money rules still hold.
+- Without any Gemini key (or if every key fails), replies are labelled by keyword rules only. That is weaker on free-form text, but the money rules still hold.
+- If an opening offer can't be sent, it is retried on the next two ticks. If all 3 attempts fail, the invitation is escalated to the manager, so the summary isn't blocked.

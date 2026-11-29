@@ -5,13 +5,13 @@
   "description": "Automated creator outreach and fee negotiation for Glowleaf Skincare campaigns.",
   "type": "module",
   "engines": {
-    "node": ">=18"
+    "node": "22.x"
   },
   "scripts": {
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
-    "nodemailer": "^6.9.16",
-    "xlsx": "0.18.5"
+    "nodemailer": "^10.6.1",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   }
 }

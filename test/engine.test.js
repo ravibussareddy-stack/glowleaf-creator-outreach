@@ -108,6 +108,36 @@ test('over max, then accepts our max -> CONFIRMED at max', async () => {
   assert.equal(s.confirmed_fee, 14000);
 });
 
+test('offer that cannot be sent is retried, then escalated so the summary still goes out', async () => {
+  const { sent, mailer: ok } = recorder();
+  const failing = async (m) => {
+    if (m.to === 'riya@example.com') throw new Error('SMTP down');
+    return ok(m);
+  };
+  const r = await startCampaign(makeWorkbook({ Creators: CREATORS.slice(0, 1), Invitations: INVITES.slice(0, 1) }), { mailer: failing });
+  assert.equal(r.sent, 0);
+  assert.equal((await tick({ mailer: failing })).offersRetried, 0);
+  assert.equal((await state('INV-001')).status, 'OFFERED');
+  await tick({ mailer: failing }); // 3rd attempt fails -> escalate
+  assert.equal((await state('INV-001')).status, 'ESCALATED');
+  assert.ok(sent.some((m) => m.subject.includes('ESCALATION [INV-001]')));
+  assert.match(sent.find((m) => m.subject.includes('summary')).text, /INV-001 \| ESCALATED \| -/);
+});
+
+test('offer retry succeeds on the next tick', async () => {
+  const { sent, mailer: ok } = recorder();
+  let down = true;
+  const flaky = async (m) => {
+    if (down) throw new Error('SMTP down');
+    return ok(m);
+  };
+  await startCampaign(makeWorkbook({ Creators: CREATORS.slice(0, 1), Invitations: INVITES.slice(0, 1) }), { mailer: flaky });
+  down = false;
+  assert.equal((await tick({ mailer: flaky })).offersRetried, 1);
+  assert.ok((await state('INV-001')).last_sent_at);
+  assert.equal(sent.length, 1);
+});
+
 test('unclear twice -> declined', async () => {
   const { mailer } = recorder();
   await startCampaign(makeWorkbook({ Creators: CREATORS.slice(0, 1), Invitations: INVITES.slice(0, 1) }), { mailer });

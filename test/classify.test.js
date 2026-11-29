@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ruleClassify, parseAmount, classifyReply, disagreementScore } from '../lib/classify.js';
+import { ruleClassify, parseAmount, classifyReply, disagreementScore, geminiKeys } from '../lib/classify.js';
 
 test('amount parsing', () => {
   assert.equal(parseAmount('can you do 12k?'), 12000);
@@ -56,6 +56,11 @@ test('Gemini failure falls back to rules', async () => {
   assert.equal(c.source, 'rules');
   assert.equal(c.intent, 'accept');
   assert.match(c.gemini_error, /503/);
+});
+
+test('collects GEMINI_API_KEY and numbered keys in order', () => {
+  assert.deepEqual(geminiKeys({ GEMINI_API_KEY2: 'b', GEMINI_API_KEY1: 'a', GEMINI_API_KEY10: 'c', OTHER: 'x' }), ['a', 'b', 'c']);
+  assert.deepEqual(geminiKeys({ GEMINI_API_KEY: 'main', GEMINI_API_KEY1: ' ', GEMINI_API_KEY2: 'b' }), ['main', 'b']);
 });
 
 test('disagreement score components', () => {
