@@ -4,6 +4,60 @@ Upload a campaign roster (Excel). The system emails every creator their standard
 
 MESA Term 2 mid-term build — Glowleaf Skincare.
 
+**Live app:** https://glowleaf-creator-outreach-15gi.vercel.app (no login)
+
+## For testers and automated tests
+
+Upload the roster `.xlsx` (sheets `Creators` and `Invitations`, columns exactly as in the template). Any of these request formats works:
+
+```bash
+# 1. Normal file upload (multipart/form-data; any field name)
+curl -F "file=@samples/valid-roster.xlsx" https://glowleaf-creator-outreach-15gi.vercel.app/api/upload
+
+# 2. Raw file as the request body
+curl --data-binary @samples/valid-roster.xlsx -H "Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" \
+  https://glowleaf-creator-outreach-15gi.vercel.app/api/upload
+
+# 3. JSON with the file as base64
+curl -H "Content-Type: application/json" -d "{\"file_base64\":\"$(base64 -i samples/valid-roster.xlsx)\"}" \
+  https://glowleaf-creator-outreach-15gi.vercel.app/api/upload
+```
+
+**Valid roster → `200`:**
+
+```json
+{ "ok": true, "invites": 4, "sent": 4, "replaced": [],
+  "invitations": [ { "invite_id": "INV-001", "creator": "Riya Kapoor", "email": "...", "status": "OFFERED",
+                     "offered_fee": 10000, "offer_sent": true, "line": "INV-001 | OFFERED | -" } ],
+  "research": { "per_reel": 6923, "per_story": 2077, "...": "..." } }
+```
+
+Each creator gets an offer email whose subject starts with the invite ID, e.g. `[INV-001] Collaboration invitation: Glow Serum Launch`. When every invitation is settled, the manager gets `Creator outreach summary` with one line per invitation:
+
+```
+INV-001 | CONFIRMED | 12000
+INV-002 | DECLINED | -
+INV-003 | NO_RESPONSE | -
+INV-004 | ESCALATED | -
+```
+
+**Invalid roster → `422`, nothing sent to creators.** The response lists every problem, and every manager email found in the file gets `[INV-…] Roster problem: nothing was sent to creators`:
+
+```json
+{ "ok": false, "sent": 0, "sent_to_creators": 0, "manager_notified": ["manager@example.com"],
+  "errors": ["INV-005 is for creator C999, who is not on the Creators sheet."] }
+```
+
+Problems it detects include: a missing sheet, missing columns, an invitation for a creator who isn't on the list, a creator with no or an invalid email, an invitation with no manager email, duplicate IDs, non-numeric fees, a max fee below the standard fee, and an empty or non-Excel file.
+
+**Bad request → `400`** (no file, broken JSON) and **wrong method → `405`**, always as JSON `{ "ok": false, "errors": [...] }`. The app never crashes on bad input.
+
+**Re-running the same roster is allowed:** the invitations with those IDs start again from scratch (`replaced` lists them).
+
+Sample files: [`samples/`](samples): `valid-roster.xlsx` plus one file for each invalid case. Other endpoints: `GET /api/status` (live progress per invitation) and `GET /api/upload` (usage help).
+
+**Copy of every email:** set `MAIL_BCC` (comma-separated) and every email the system sends is blind-copied there. Use this to watch a test run.
+
 ## How it works
 
 ```

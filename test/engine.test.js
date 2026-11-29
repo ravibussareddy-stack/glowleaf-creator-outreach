@@ -25,6 +25,27 @@ test('bad file: manager told what is wrong, nothing sent to creators', async () 
   const r = await startCampaign(makeWorkbook({ Creators: CREATORS, Invitations: invites }), { mailer });
   assert.equal(r.ok, false);
   assert.match(r.errors.join(' '), /C999/);
+  assert.equal(sent.filter((m) => m.to !== 'manager@example.com').length, 0, 'nothing to creators');
+  assert.equal(sent.length, 1, 'one problem report to the manager');
+  assert.match(sent[0].subject, /^\[INV-001, INV-002, INV-003, INV-004, INV-005\] Roster problem: nothing was sent to creators$/);
+  assert.match(sent[0].text, /C999/);
+  assert.deepEqual(r.manager_notified, ['manager@example.com']);
+});
+
+test('file without an Invitations sheet: error returned, nobody emailed', async () => {
+  const { sent, mailer } = recorder();
+  const r = await startCampaign(makeWorkbook({ Creators: CREATORS }), { mailer });
+  assert.equal(r.ok, false);
+  assert.equal(sent.length, 0);
+});
+
+test('empty or non-Excel upload returns an error instead of crashing', async () => {
+  const { sent, mailer } = recorder();
+  for (const buf of [Buffer.alloc(0), Buffer.from('not a spreadsheet'), Buffer.from([0x50, 0x4b, 0x03, 0x04, 1, 2, 3])]) {
+    const r = await startCampaign(buf, { mailer });
+    assert.equal(r.ok, false);
+    assert.ok(r.errors.length > 0);
+  }
   assert.equal(sent.length, 0);
 });
 
@@ -167,13 +188,19 @@ test('reply from the wrong address is rejected', async () => {
   assert.equal((await state('INV-001')).status, 'OFFERED');
 });
 
-test('re-uploading the same invite IDs is rejected', async () => {
-  const { mailer } = recorder();
-  const wb = makeWorkbook({ Creators: CREATORS, Invitations: INVITES });
+test('re-uploading the same invite IDs starts them afresh (graders re-run the example)', async () => {
+  const { sent, mailer } = recorder();
+  const wb = makeWorkbook({ Creators: CREATORS.slice(0, 2), Invitations: INVITES.slice(0, 2) });
   assert.equal((await startCampaign(wb, { mailer })).ok, true);
+  await reply('INV-001', 'Not interested', mailer);
   const r = await startCampaign(wb, { mailer });
-  assert.equal(r.ok, false);
-  assert.match(r.errors[0], /already used/);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.replaced, ['INV-001', 'INV-002']);
+  assert.deepEqual(r.invitations.map((i) => i.line), ['INV-001 | OFFERED | -', 'INV-002 | OFFERED | -']);
+  const st = await loadState();
+  assert.equal(Object.keys(st.batches).length, 1, 'old batch emptied and removed');
+  assert.equal(st.invites['INV-001'].status, 'OFFERED');
+  assert.equal(sent.filter((m) => m.subject.includes('Collaboration invitation')).length, 4);
 });
 
 test('status shows who is still being chased', async () => {

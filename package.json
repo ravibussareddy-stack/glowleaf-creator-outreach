@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
+    "busboy": "^1.6.0",
     "imapflow": "^2.12.2",
     "mailparser": "^3.15.0",
     "nodemailer": "^10.6.1",
