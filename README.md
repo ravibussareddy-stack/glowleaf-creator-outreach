@@ -80,8 +80,8 @@ Example (standard ₹10,000, max ₹14,000, creator keeps asking ₹12,000): ₹
 1. Import this repo in Vercel (framework preset: **Other**).
 2. **Storage → Marketplace → Upstash Redis** (free). This sets `KV_REST_API_URL` / `KV_REST_API_TOKEN`. **Required:** uploads are refused on Vercel without it, because function instances don't share `/tmp`.
 3. Environment variables (see `.env.example`):
-   `GMAIL_USER`, `GMAIL_APP_PASSWORD` (Google Account → Security → App passwords), `GEMINI_API_KEY`, `UPLOAD_TOKEN`, `REPLY_WEBHOOK_SECRET`, `CRON_SECRET`.
-4. Deploy, then open `https://<app>.vercel.app`, enter `UPLOAD_TOKEN` and upload the roster.
+   `GMAIL_USER`, `GMAIL_APP_PASSWORD` (Google Account → Security → App passwords), `GEMINI_API_KEY`, `REPLY_WEBHOOK_SECRET`, `CRON_SECRET`.
+4. Deploy, then open `https://<app>.vercel.app` and upload the roster (no password).
 5. **Replies:** install `scripts/gmail-forwarder.gs` as a Google Apps Script on the same Gmail account (instructions at the top of the file). It forwards new `[INV-…]` replies to `/api/reply` every 5 minutes.
 6. **Reminders:** handled by the Vercel cron job in `vercel.json`, which calls `/api/tick` every 15 minutes. Vercel adds `Authorization: Bearer <CRON_SECRET>` automatically once `CRON_SECRET` is set. A 15-minute schedule needs a Vercel plan that allows sub-daily crons (Pro). On Hobby, point an external cron service (e.g. cron-job.org) at `GET /api/tick` with the same header instead.
 
@@ -89,10 +89,10 @@ Example (standard ₹10,000, max ₹14,000, creator keeps asking ₹12,000): ₹
 
 | Endpoint | Auth header | Body |
 |---|---|---|
-| `POST /api/upload` | `x-upload-token` | `{ "file_base64": "…" }` |
+| `POST /api/upload` | none | `{ "file_base64": "…" }` |
 | `POST /api/reply` | `x-webhook-secret` | `{ "subject": "Re: [INV-001] …", "from": "…", "body": "…" }` |
 | `GET /api/tick` | `Authorization: Bearer <CRON_SECRET>` | — |
-| `GET /api/status` | `x-upload-token` | — (who is settled, who is still being chased) |
+| `GET /api/status` | none | — (who is settled, who is still being chased) |
 
 ## Local
 

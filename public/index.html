@@ -29,8 +29,6 @@
   <p class="sub">Upload the campaign roster. Every creator gets an offer; you hear back once with a summary, plus a separate email for anything that needs your decision.</p>
 
   <div class="card">
-    <label for="token">Access token</label>
-    <input id="token" type="password" autocomplete="off">
     <label for="file">Roster (.xlsx with "Creators" and "Invitations" sheets)</label>
     <input id="file" type="file" accept=".xlsx">
     <button id="upload">Upload and start outreach</button>
@@ -41,8 +39,6 @@
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
-try { $('token').value = sessionStorage.getItem('glowleaf_token') || ''; } catch {}
-const token = () => { const t = $('token').value.trim(); try { sessionStorage.setItem('glowleaf_token', t); } catch {} return t; };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
 function show(html) { $('out').hidden = false; $('out').innerHTML = html; }
 
@@ -52,7 +48,7 @@ $('upload').onclick = async () => {
   const buf = new Uint8Array(await f.arrayBuffer());
   let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
   show('Uploading…');
-  const r = await fetch('/api/upload', { method: 'POST', headers: { 'content-type': 'application/json', 'x-upload-token': token() }, body: JSON.stringify({ file_base64: btoa(bin) }) });
+  const r = await fetch('/api/upload', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ file_base64: btoa(bin) }) });
   const j = await r.json().catch(() => ({ ok: false, errors: ['Bad response from server'] }));
   if (!j.ok) return show('<p class="err"><b>Nothing was sent to creators.</b> Please fix the file:</p><ul>' + (j.errors || [j.error]).map((e) => '<li>' + esc(e) + '</li>').join('') + '</ul>');
   const r = j.research || {};
@@ -62,7 +58,7 @@ $('upload').onclick = async () => {
 };
 
 $('refresh').onclick = async () => {
-  const r = await fetch('/api/status', { headers: { 'x-upload-token': token() } });
+  const r = await fetch('/api/status');
   const j = await r.json().catch(() => ({}));
   if (!j.ok) return show('<p class="err">' + esc(j.error || 'Could not load status') + '</p>');
   if (!j.batches.length) return show('<p>No uploads yet.</p>');

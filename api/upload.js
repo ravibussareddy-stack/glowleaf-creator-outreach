@@ -1,11 +1,9 @@
-// POST /api/upload   header: x-upload-token   body: { "file_base64": "<xlsx as base64>" }
+// POST /api/upload   body: { "file_base64": "<xlsx as base64>" }   (no password, by design)
 import { startCampaign } from '../lib/engine.js';
-import { deny } from '../lib/auth.js';
 import { usingRedis } from '../lib/store.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Use POST' });
-  if (deny(req, res, 'UPLOAD_TOKEN', 'x-upload-token')) return;
   if (process.env.VERCEL && !usingRedis()) {
     // Without shared storage we would email creators but lose track of them. Refuse instead.
     return res.status(500).json({ ok: false, errors: ['Storage is not configured: add a Redis / Vercel KV store (KV_REST_API_URL, KV_REST_API_TOKEN). Nothing was sent.'] });
