@@ -12,6 +12,8 @@
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
+    "imapflow": "^2.12.2",
+    "mailparser": "^3.15.0",
     "nodemailer": "^10.6.1",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   }

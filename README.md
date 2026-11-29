@@ -13,7 +13,7 @@ MESA Term 2 mid-term build — Glowleaf Skincare.
                      ▼
          [INV-xxx] offer at standard fee ──► creator
                      │
-     reply ──► Gmail ──► Apps Script ──► /api/reply
+     reply ──► Gmail inbox ──► read over IMAP on every /api/tick (same app password)
                      │
            classify (Gemini + keyword rules → disagreement score)
                      │
@@ -82,7 +82,7 @@ Example (standard ₹10,000, max ₹14,000, creator keeps asking ₹12,000): ₹
 3. Environment variables (see `.env.example`):
    `GMAIL_USER`, `GMAIL_APP_PASSWORD` (Google Account → Security → App passwords), `GEMINI_API_KEY` (or several: `GEMINI_API_KEY1`, `GEMINI_API_KEY2`, …; each is tried in turn if one fails or hits a rate limit), `GEMINI_MODEL` (optional), `REPLY_WEBHOOK_SECRET`, `CRON_SECRET`.
 4. Deploy, then open `https://<app>.vercel.app` and upload the roster (no password).
-5. **Replies:** install `scripts/gmail-forwarder.gs` as a Google Apps Script on the same Gmail account (instructions at the top of the file). It forwards new `[INV-…]` replies to `/api/reply` every 5 minutes.
+5. **Replies:** nothing to install. Every `/api/tick` reads the Gmail inbox over IMAP with the same `GMAIL_USER` + `GMAIL_APP_PASSWORD` (`lib/inbox.js`). It handles replies whose subject carries `[INV-…]` and only takes them from that invitation's creator. Each message is handled once, and the mailbox is never changed. Replies are therefore picked up within about 15 minutes.
 6. **Reminders:** create a job on **cron-job.org** that calls `GET https://<app>.vercel.app/api/tick` **every 15 minutes**, with the header `Authorization: Bearer <CRON_SECRET>`. A test run should return `{"ok":true,…}`; a `401` means the header doesn't match. The daily Vercel cron in `vercel.json` is only a backup, because Hobby allows one run per day. Don't make the cron-job.org schedule daily: the 45-minute reminder and no-response steps, and the summary, only move forward when the tick runs.
 
 ## API
@@ -90,7 +90,7 @@ Example (standard ₹10,000, max ₹14,000, creator keeps asking ₹12,000): ₹
 | Endpoint | Auth header | Body |
 |---|---|---|
 | `POST /api/upload` | none | `{ "file_base64": "…" }` |
-| `POST /api/reply` | `x-webhook-secret` | `{ "subject": "Re: [INV-001] …", "from": "…", "body": "…" }` |
+| `POST /api/reply` | `x-webhook-secret` | `{ "subject": "Re: [INV-001] …", "from": "…", "body": "…" }`. Optional: replies are read from Gmail automatically; use this for manual testing or another inbound source. |
 | `GET /api/tick` | `Authorization: Bearer <CRON_SECRET>` | — |
 | `GET /api/status` | none | — (who is settled, who is still being chased) |
 

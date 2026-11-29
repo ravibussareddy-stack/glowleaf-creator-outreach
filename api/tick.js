@@ -1,13 +1,25 @@
 // GET /api/tick   header: Authorization: Bearer <CRON_SECRET>
-// Vercel Cron sends this header automatically when CRON_SECRET is set.
+// Called every 15 minutes by cron-job.org (and daily by Vercel Cron as a backup).
+// 1. Reads new creator replies from the Gmail inbox and negotiates.
+// 2. Sends reminders / marks NO_RESPONSE / retries failed offers.
+// 3. Sends the manager summary once every invitation is settled.
 import { tick } from '../lib/engine.js';
+import { processInbox } from '../lib/inbox.js';
 import { deny } from '../lib/auth.js';
+
+export const maxDuration = 60;
 
 export default async function handler(req, res) {
   if (deny(req, res, 'CRON_SECRET', 'authorization')) return;
+  let inbox;
   try {
-    return res.status(200).json(await tick());
+    inbox = await processInbox();
   } catch (e) {
-    return res.status(500).json({ ok: false, error: e.message });
+    inbox = { ok: false, error: e.message }; // still run reminders/summaries if Gmail is unreachable
+  }
+  try {
+    return res.status(200).json({ ...(await tick()), inbox });
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: e.message, inbox });
   }
 }
