@@ -8,6 +8,8 @@ export function freshDataDir() {
   delete process.env.GMAIL_USER;
   delete process.env.GMAIL_APP_PASSWORD;
   delete process.env.GEMINI_API_KEY;
+  delete process.env.DATABASE_URL; // unit tests always use local files, never a real database
+  delete process.env.POSTGRES_URL;
   process.env.REMINDER_AFTER_MINUTES = '45';
   process.env.NO_RESPONSE_AFTER_MINUTES = '45';
 }

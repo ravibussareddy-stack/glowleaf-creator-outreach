@@ -73,12 +73,12 @@ Example (standard ₹10,000, max ₹14,000, creator keeps asking ₹12,000): ₹
 
 - **Gemini** (`lib/classify.js`) labels each reply: `accept / counter / decline / question / unclear`, the fee named, the topic (exclusivity / ad reuse), opt-out, confidence. It only *labels*. Fixed rules decide what to do.
 - **Disagreement score**: a second, keyword-based reader labels the same reply. The score adds 0.5 if the two disagree on intent, 0.5 if both find a fee and the fees differ, and 0.5 if Gemini's confidence is under 0.6. At **≥ 0.5** the reply counts as unclear, so the creator is asked to clarify and no money is committed. Opt-out and exclusivity/ad-reuse signals from *either* reader always count.
-- **Feedback log**: every reply, both labels, the score and the decision are appended to `feedback` (Redis list `glowleaf:log:feedback.jsonl`, or `data/feedback.jsonl` locally). Review it to tune prompts and rules.
+- **Feedback log**: every reply, both labels, the score and the decision are appended to `feedback` (Postgres table `glowleaf_log`, rows named `glowleaf:feedback.jsonl`; or `data/feedback.jsonl` locally). Review it to tune prompts and rules.
 
 ## Deploy (Vercel)
 
 1. Import this repo in Vercel (framework preset: **Other**).
-2. **Storage → Marketplace → Upstash Redis** (free). This sets `KV_REST_API_URL` / `KV_REST_API_TOKEN`. **Required:** uploads are refused on Vercel without it, because function instances don't share `/tmp`.
+2. **Storage: Neon Postgres.** Set `DATABASE_URL` to the Neon connection string (the pooled one, ending in `sslmode=require`). Tables are created automatically on first use. **Required:** uploads are refused on Vercel without it, because function instances don't share `/tmp`. To check the database end to end without sending email, run `node --env-file=.env.local scripts/selftest-db.mjs`; it uses a separate `selftest` namespace.
 3. Environment variables (see `.env.example`):
    `GMAIL_USER`, `GMAIL_APP_PASSWORD` (Google Account → Security → App passwords), `GEMINI_API_KEY` (or several: `GEMINI_API_KEY1`, `GEMINI_API_KEY2`, …; each is tried in turn if one fails or hits a rate limit), `GEMINI_MODEL` (optional), `REPLY_WEBHOOK_SECRET`, `CRON_SECRET`.
 4. Deploy, then open `https://<app>.vercel.app` and upload the roster (no password).
