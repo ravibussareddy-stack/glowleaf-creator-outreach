@@ -4,12 +4,28 @@
 import { startCampaign } from '../lib/engine.js';
 import { hasSharedStorage } from '../lib/store.js';
 import { extractWorkbook, USAGE } from '../lib/upload-input.js';
+import { geminiKeys } from '../lib/classify.js';
 
 export const maxDuration = 60;
 
+// Which settings the server can see (yes/no only, never values).
+function configCheck() {
+  const e = process.env;
+  const gmail = !!(e.GMAIL_USER && e.GMAIL_APP_PASSWORD);
+  return {
+    email_delivery: gmail ? 'gmail' : 'dry-run: GMAIL_USER and GMAIL_APP_PASSWORD are not both set, so no email is actually sent',
+    gmail_user_set: !!e.GMAIL_USER,
+    gmail_app_password_set: !!e.GMAIL_APP_PASSWORD,
+    gemini_keys: geminiKeys().length,
+    database: hasSharedStorage(),
+    cron_secret_set: !!e.CRON_SECRET,
+    bcc_set: !!e.MAIL_BCC,
+  };
+}
+
 export default async function handler(req, res) {
   if (req.method === 'GET') {
-    return res.status(200).json({ ok: true, usage: USAGE, template_columns: {
+    return res.status(200).json({ ok: true, usage: USAGE, config: configCheck(), template_columns: {
       Creators: ['creator_id', 'name', 'email', 'niche', 'standard_fee', 'max_fee'],
       Invitations: ['invite_id', 'creator_id', 'campaign', 'deliverables', 'post_deadline', 'manager_email'],
     } });
@@ -23,7 +39,7 @@ export default async function handler(req, res) {
     const input = await extractWorkbook(req);
     if (input.error) return res.status(400).json({ ok: false, sent: 0, errors: [input.error] });
     const out = await startCampaign(input.buffer);
-    return res.status(out.ok ? 200 : 422).json(out);
+    return res.status(out.ok ? 200 : 422).json({ ...out, email_delivery: configCheck().email_delivery });
   } catch (e) {
     return res.status(500).json({ ok: false, sent: 0, errors: [`Unexpected error: ${e.message}. Nothing further was sent.`] });
   }
