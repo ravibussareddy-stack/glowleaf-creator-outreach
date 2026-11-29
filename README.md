@@ -17,7 +17,7 @@ MESA Term 2 mid-term build — Glowleaf Skincare.
                      │
            classify (Gemini + keyword rules → disagreement score)
                      │
-           decide (fixed rules in lib/negotiate.js — the AI never sets a fee)
+           decide (fixed rules + research-based counter ladder, max 3 counters — the AI never sets a fee)
                      │
    ┌─────────┬───────┴───────┬──────────────┬──────────────┐
 CONFIRMED  NEGOTIATING     CLARIFYING     ESCALATED       DECLINED
@@ -39,8 +39,10 @@ CONFIRMED  NEGOTIATING     CLARIFYING     ESCALATED       DECLINED
 |---|---|
 | Missing sheet, unknown creator, creator with no email, invite with no manager email → tell manager, send nothing | `lib/workbook.js`, `lib/engine.js#startCampaign` |
 | Offer the standard fee | `startCampaign` |
-| Ask ≤ max → can agree (we offer it, then wait for an explicit yes) | `lib/negotiate.js` |
-| Ask > max → come back **once** with max, never above; still more → polite no | `lib/negotiate.js` (+ hard `min(offer, max)` guard) |
+| Creator asks for more → up to **3 counter-offers** anchored on roster research, stepping toward their ask | `lib/research.js`, `lib/negotiate.js#counterLadder` |
+| After 3 counters with no yes: ask ≤ max → agree to the ask (creator still confirms with a yes); ask > max → polite no | `lib/negotiate.js` |
+| Never above max; for an over-max ask the 3rd counter **is** the max | `counterLadder` + hard `min(offer, max)` guard |
+| Emails polite, neutral, no promises | `lib/templates.js` (a test checks for promise wording) |
 | Deal only on a clear yes to a specific fee | `negotiate.js` — CONFIRMED only from an `accept` |
 | Exclusivity / ad reuse → don't agree or refuse; manager decides | `negotiate.js` → ESCALATED + `[INV-x] ESCALATION [INV-x]` email |
 | Unclear → ask once, then treat as no | `negotiate.js` (`clarify_count`) |
@@ -48,6 +50,24 @@ CONFIRMED  NEGOTIATING     CLARIFYING     ESCALATED       DECLINED
 | "Don't email me" → never emailed again | `optout` flag, checked before every send |
 | Every subject starts with `[INV-xxx]` | `lib/templates.js`, enforced in `lib/mail.js` |
 | One summary when all are settled | `engine.js#sendDueSummaries` |
+
+## Rate research and the counter ladder
+
+When you upload a roster, the system works out market rates from the roster itself (`lib/research.js`):
+
+1. Each invitation's deliverables are converted into **content units**: reel/video = 1, short = 0.8, post/carousel = 0.6, story = 0.3. For example, "1 Reel and 2 Stories" = 1.6 units.
+2. **Average price per unit** = sum of standard fees ÷ sum of units. This is worked out per niche when the niche has 2 or more creators, and across the whole roster otherwise. The upload response shows the implied price per reel, post and story.
+3. **Benchmark** for an invitation = price per unit × its units. It is compared with the creator's standard (minimum) fee.
+
+When a creator asks for more than the current offer, the system makes up to 3 counter-offers (rounded to ₹500):
+
+- They step from a floor to a cap. The floor is the benchmark, but never below the creator's standard fee. The cap is the creator's ask or the approved max, whichever is lower.
+- The steps sit at 0, 50% and 75% of the way from floor to cap. If the creator's standard fee is already at or above the benchmark, the first step is 25% instead of 0, so the system concedes slowly.
+- If the ask is above the max, the 3rd counter is the max.
+- If the creator says yes at any point, the deal is confirmed at that offer.
+- After 3 counters with no yes: if the ask is within the max, the system agrees to it and the creator confirms with a yes. If the ask is above the max, the creator gets a polite no.
+
+Example (standard ₹10,000, max ₹14,000, creator keeps asking ₹12,000): ₹10,500 → ₹11,000 → ₹11,500 → agree ₹12,000 → creator says yes → `CONFIRMED | 12000`.
 
 ## The AI parts
 

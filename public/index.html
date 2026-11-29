@@ -55,7 +55,10 @@ $('upload').onclick = async () => {
   const r = await fetch('/api/upload', { method: 'POST', headers: { 'content-type': 'application/json', 'x-upload-token': token() }, body: JSON.stringify({ file_base64: btoa(bin) }) });
   const j = await r.json().catch(() => ({ ok: false, errors: ['Bad response from server'] }));
   if (!j.ok) return show('<p class="err"><b>Nothing was sent to creators.</b> Please fix the file:</p><ul>' + (j.errors || [j.error]).map((e) => '<li>' + esc(e) + '</li>').join('') + '</ul>');
-  show(`<p>Outreach started: <b>${j.sent}</b> of <b>${j.invites}</b> offers sent.</p>`);
+  const r = j.research || {};
+  show(`<p>Outreach started: <b>${j.sent}</b> of <b>${j.invites}</b> offers sent.</p>
+    <p><b>Rate research from this roster</b> (used to anchor counter-offers):<br>
+    ₹${esc(r.unit_rate)} per content unit · ≈ ₹${esc(r.per_reel)} per reel · ₹${esc(r.per_post)} per post · ₹${esc(r.per_story)} per story</p>`);
 };
 
 $('refresh').onclick = async () => {
@@ -65,8 +68,8 @@ $('refresh').onclick = async () => {
   if (!j.batches.length) return show('<p>No uploads yet.</p>');
   show(j.batches.slice().reverse().map((b) => `
     <p><b>Upload ${esc(b.created_at)}</b> — summary ${b.summary_sent_at ? 'sent ' + esc(b.summary_sent_at) : 'not sent yet'}</p>
-    <table><tr><th>Invite</th><th>Creator</th><th>Status</th><th>Fee</th><th>Still chasing?</th></tr>
-    ${b.invitations.map((i) => `<tr><td>${esc(i.invite_id)}</td><td>${esc(i.creator)}</td><td>${esc(i.status)}</td><td>${esc(i.confirmed_fee ?? i.offered_fee)}</td><td>${i.still_being_chased ? 'yes' : 'no'}</td></tr>`).join('')}
+    <table><tr><th>Invite</th><th>Creator</th><th>Status</th><th>Fee</th><th>Ask</th><th>Benchmark</th><th>Counters</th><th>Still chasing?</th></tr>
+    ${b.invitations.map((i) => `<tr><td>${esc(i.invite_id)}</td><td>${esc(i.creator)}</td><td>${esc(i.status)}</td><td>${esc(i.confirmed_fee ?? i.offered_fee)}</td><td>${esc(i.creator_ask ?? '-')}</td><td>${esc(i.benchmark_fee ?? '-')}</td><td>${esc(i.counter_rounds ?? 0)}/3</td><td>${i.still_being_chased ? 'yes' : 'no'}</td></tr>`).join('')}
     </table>`).join('<hr>'));
 };
 </script>
