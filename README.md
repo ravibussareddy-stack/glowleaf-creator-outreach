@@ -24,7 +24,7 @@ CONFIRMED  NEGOTIATING     CLARIFYING     ESCALATED       DECLINED
            (offer ≤ max,   (asked once)   (email: [INV-x]
             wait for yes)                  ESCALATION [INV-x])
                      │
-  /api/tick every 15 min: 1 reminder after 45 min silence → NO_RESPONSE after 45 more
+  cron → /api/tick every 15 min: 1 reminder after 45 min silence → NO_RESPONSE after 45 more
                      │
    all settled ──► one email: "[INV-001, …] Creator outreach summary"
                     INV-001 | CONFIRMED | 12000
@@ -63,7 +63,7 @@ CONFIRMED  NEGOTIATING     CLARIFYING     ESCALATED       DECLINED
    `GMAIL_USER`, `GMAIL_APP_PASSWORD` (Google Account → Security → App passwords), `GEMINI_API_KEY`, `UPLOAD_TOKEN`, `REPLY_WEBHOOK_SECRET`, `CRON_SECRET`.
 4. Deploy, then open `https://<app>.vercel.app`, enter `UPLOAD_TOKEN` and upload the roster.
 5. **Replies:** install `scripts/gmail-forwarder.gs` as a Google Apps Script on the same Gmail account (instructions at the top of the file). It forwards new `[INV-…]` replies to `/api/reply` every 5 minutes.
-6. **Reminders:** in GitHub, open **Settings → Secrets → Actions** and add `APP_URL` and `CRON_SECRET`. `.github/workflows/tick.yml` then calls `/api/tick` every 15 minutes. Vercel's Hobby cron in `vercel.json` only runs daily and is just a backstop.
+6. **Reminders:** handled by the Vercel cron job in `vercel.json`, which calls `/api/tick` every 15 minutes. Vercel adds `Authorization: Bearer <CRON_SECRET>` automatically once `CRON_SECRET` is set. A 15-minute schedule needs a Vercel plan that allows sub-daily crons (Pro). On Hobby, point an external cron service (e.g. cron-job.org) at `GET /api/tick` with the same header instead.
 
 ## API
 
