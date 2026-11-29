@@ -1,0 +1,17 @@
+{
+  "name": "glowleaf-creator-outreach",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Automated creator outreach and fee negotiation for Glowleaf Skincare campaigns.",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "nodemailer": "^6.9.16",
+    "xlsx": "0.18.5"
+  }
+}

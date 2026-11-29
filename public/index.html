@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glowleaf Creator Outreach</title>
+<style>
+  :root { --bg:#f7f8f5; --card:#fff; --ink:#1d2a22; --muted:#5f6b63; --accent:#2f6b4f; --line:#dde3dc; --bad:#a33; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#121713; --card:#1b221d; --ink:#e7eee8; --muted:#9aa79f; --accent:#6fbf94; --line:#2c362f; --bad:#e88; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+  label { display:block; font-weight:600; margin: 12px 0 6px; }
+  input[type=password], input[type=file] { width:100%; padding:8px; border:1px solid var(--line); border-radius:6px; background:transparent; color:inherit; }
+  button { margin-top:16px; background:var(--accent); color:#fff; border:0; border-radius:6px; padding:10px 16px; font-weight:600; cursor:pointer; }
+  button.secondary { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  pre { white-space: pre-wrap; word-break: break-word; font-size: 13px; }
+  .err { color: var(--bad); }
+  table { width:100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align:left; padding:6px 4px; border-bottom:1px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Glowleaf Creator Outreach</h1>
+  <p class="sub">Upload the campaign roster. Every creator gets an offer; you hear back once with a summary, plus a separate email for anything that needs your decision.</p>
+
+  <div class="card">
+    <label for="token">Access token</label>
+    <input id="token" type="password" autocomplete="off">
+    <label for="file">Roster (.xlsx with "Creators" and "Invitations" sheets)</label>
+    <input id="file" type="file" accept=".xlsx">
+    <button id="upload">Upload and start outreach</button>
+    <button id="refresh" class="secondary">Show status</button>
+  </div>
+
+  <div class="card" id="out" hidden></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+try { $('token').value = sessionStorage.getItem('glowleaf_token') || ''; } catch {}
+const token = () => { const t = $('token').value.trim(); try { sessionStorage.setItem('glowleaf_token', t); } catch {} return t; };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+function show(html) { $('out').hidden = false; $('out').innerHTML = html; }
+
+$('upload').onclick = async () => {
+  const f = $('file').files[0];
+  if (!f) return show('<p class="err">Choose a file first.</p>');
+  const buf = new Uint8Array(await f.arrayBuffer());
+  let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  show('Uploading…');
+  const r = await fetch('/api/upload', { method: 'POST', headers: { 'content-type': 'application/json', 'x-upload-token': token() }, body: JSON.stringify({ file_base64: btoa(bin) }) });
+  const j = await r.json().catch(() => ({ ok: false, errors: ['Bad response from server'] }));
+  if (!j.ok) return show('<p class="err"><b>Nothing was sent to creators.</b> Please fix the file:</p><ul>' + (j.errors || [j.error]).map((e) => '<li>' + esc(e) + '</li>').join('') + '</ul>');
+  show(`<p>Outreach started: <b>${j.sent}</b> of <b>${j.invites}</b> offers sent.</p>`);
+};
+
+$('refresh').onclick = async () => {
+  const r = await fetch('/api/status', { headers: { 'x-upload-token': token() } });
+  const j = await r.json().catch(() => ({}));
+  if (!j.ok) return show('<p class="err">' + esc(j.error || 'Could not load status') + '</p>');
+  if (!j.batches.length) return show('<p>No uploads yet.</p>');
+  show(j.batches.slice().reverse().map((b) => `
+    <p><b>Upload ${esc(b.created_at)}</b> — summary ${b.summary_sent_at ? 'sent ' + esc(b.summary_sent_at) : 'not sent yet'}</p>
+    <table><tr><th>Invite</th><th>Creator</th><th>Status</th><th>Fee</th><th>Still chasing?</th></tr>
+    ${b.invitations.map((i) => `<tr><td>${esc(i.invite_id)}</td><td>${esc(i.creator)}</td><td>${esc(i.status)}</td><td>${esc(i.confirmed_fee ?? i.offered_fee)}</td><td>${i.still_being_chased ? 'yes' : 'no'}</td></tr>`).join('')}
+    </table>`).join('<hr>'));
+};
+</script>
+</body>
+</html>
