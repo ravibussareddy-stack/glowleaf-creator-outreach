@@ -103,3 +103,9 @@ test('MAIL_BCC copies every email, except to someone already on To', async () =>
   const [logged] = await readLog('outbox_dryrun.jsonl');
   assert.deepEqual(logged.bcc, ['tutor@example.com', 'ta@example.com']);
 });
+
+test('Gmail settings tolerate quotes and the spaces Google shows in app passwords', async () => {
+  const { gmailCredentials } = await import('../lib/mail.js');
+  assert.deepEqual(gmailCredentials({ GMAIL_USER: ' "Me@Gmail.com" ', GMAIL_APP_PASSWORD: '"abcd efgh ijkl mnop"\n' }), { user: 'me@gmail.com', pass: 'abcdefghijklmnop' });
+  assert.equal(gmailCredentials({ GMAIL_USER: 'me@gmail.com' }), null);
+});
