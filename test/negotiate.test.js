@@ -170,3 +170,12 @@ test('decline is declined politely', () => {
   assert.equal(d.status, 'DECLINED');
   assert.equal(d.send, 'thanks_decline');
 });
+
+test('a lower second ask still moves our counter up (live INV-L03: 25000 then 17000)', () => {
+  let s = { standard_fee: 14000, max_fee: 20000, offered_fee: 14000, counter_rounds: 0, asks: [] };
+  const first = decide(s, { intent: 'counter', amount: 25000 });
+  assert.equal(first.offered_fee, 15500);
+  s = { ...s, ...first };
+  const second = decide(s, { intent: 'counter', amount: 17000 });
+  assert.ok(second.offered_fee > 15500 && second.offered_fee <= 17000, `got ${second.offered_fee}`);
+});
