@@ -14,6 +14,10 @@
     --blue:#3157f6; --blue-ink:#fff; --sun:#ffcd3c; --sun-ink:#14130f; --peach:#f7e6df; --peach-ink:#111216;
     --s-confirmed:#0ca30c; --s-active:#3157f6; --s-escalated:#ec835a; --s-declined:#d03b3b; --s-none:#b9bac2;
     --track:#e8ecfe; --shadow:0 1px 2px rgba(17,18,22,.04), 0 8px 24px rgba(17,18,22,.06);
+    --sky:#e6ecff; --sky-ink:#111216; --pos:#3157f6; --neg:#eb6834;
+    /* liquid glass */
+    --glass-top:rgba(255,255,255,.62); --glass-bot:rgba(255,255,255,.26); --glass-edge:rgba(255,255,255,.75);
+    --glass-hi:rgba(255,255,255,.9); --glass-shadow:0 10px 30px rgba(17,18,22,.08);
   }
   @media (prefers-color-scheme: dark) {
     :root:where(:not([data-theme="light"])) {
@@ -21,6 +25,9 @@
       --page:#111216; --ink:#f3f3f5; --ink-2:#b4b6c0; --muted:#7d7f89; --line:#25262d; --soft:#181920;
       --blue:#5b7bff; --blue-ink:#fff; --sun:#ffcd3c; --sun-ink:#14130f; --peach:#2a211d; --peach-ink:#f3f3f5;
       --s-active:#5b7bff; --s-none:#5d5f68; --track:#232a4a; --shadow:0 1px 2px rgba(0,0,0,.3);
+      --sky:#161b2e; --sky-ink:#f3f3f5; --pos:#5b7bff; --neg:#f08050;
+      --glass-top:rgba(255,255,255,.10); --glass-bot:rgba(255,255,255,.03); --glass-edge:rgba(255,255,255,.14);
+      --glass-hi:rgba(255,255,255,.18); --glass-shadow:0 10px 30px rgba(0,0,0,.35);
     }
   }
   * { box-sizing:border-box; }
@@ -43,13 +50,32 @@
   .btn.ghost { background:transparent; color:var(--ink); box-shadow:none; border:1px solid var(--line); }
   input[type=file] { display:none; }
 
+  /* liquid glass: translucent, blurred, lit from the top edge */
+  .glass {
+    position:relative; background:linear-gradient(145deg, var(--glass-top), var(--glass-bot));
+    -webkit-backdrop-filter:blur(18px) saturate(170%); backdrop-filter:blur(18px) saturate(170%);
+    border:1px solid var(--glass-edge); border-radius:20px;
+    box-shadow:inset 0 1px 0 var(--glass-hi), inset 0 -1px 0 rgba(255,255,255,.08), var(--glass-shadow);
+    transition:transform .25s ease, box-shadow .25s ease;
+  }
+  .glass::after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+    background:radial-gradient(120% 60% at 10% 0%, rgba(255,255,255,.35), transparent 55%); }
+  .glass:hover { transform:translateY(-2px); }
+  .scene { position:relative; overflow:hidden; isolation:isolate; }
+  .scene > .blob { position:absolute; border-radius:50%; filter:blur(40px); opacity:.75; z-index:-1; pointer-events:none; }
+
   /* hero */
-  .hero { background:var(--sun); color:var(--sun-ink); border-radius:28px; padding:44px 40px 40px; }
+  .hero { background:var(--sun); color:var(--sun-ink); border-radius:28px; padding:44px 40px 40px;
+    /* the hero stays sunny in both themes, so its glass stays light */
+    --glass-top:rgba(255,255,255,.62); --glass-bot:rgba(255,255,255,.22); --glass-edge:rgba(255,255,255,.75); --glass-hi:rgba(255,255,255,.9); --glass-shadow:0 10px 30px rgba(120,80,0,.12); }
+  .hero .blob.a { width:340px; height:340px; background:#ff9d5c; top:-120px; right:-60px; }
+  .hero .blob.b { width:260px; height:260px; background:#fff3b0; bottom:-110px; left:12%; }
+  .hero .blob.c { width:200px; height:200px; background:#ff7aa8; bottom:-90px; right:28%; opacity:.45; }
   .hero h1 { font-size:clamp(28px,4vw,42px); line-height:1.1; letter-spacing:-.03em; margin:0; font-weight:800; }
   .hero .row { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:20px; }
   .hero .hint { font-size:13px; opacity:.7; margin:8px 0 0; }
   .big { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:32px; }
-  .big div { background:rgba(255,255,255,.55); border-radius:18px; padding:18px 20px; }
+  .big .glass { padding:18px 20px; }
   .big b { display:block; font-size:clamp(26px,3.4vw,38px); font-weight:800; letter-spacing:-.03em; line-height:1.05; }
   .big span { font-size:13px; opacity:.75; }
   @media (max-width:760px) { .hero { padding:32px 20px 22px; border-radius:22px; } .big { grid-template-columns:repeat(2,1fr); } }
@@ -77,6 +103,11 @@
 
   /* status band */
   .band { background:var(--peach); color:var(--peach-ink); border-radius:28px; padding:40px; margin-top:56px; }
+  .band .blob.a { width:320px; height:320px; background:#ffb59a; top:-140px; left:-80px; }
+  .band .blob.b { width:280px; height:280px; background:#c9d4ff; bottom:-140px; right:-40px; }
+  .band.sky { background:var(--sky); color:var(--sky-ink); }
+  .band.sky .blob.a { background:#9fb2ff; } .band.sky .blob.b { background:#ffd98a; }
+  @media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .scene > .blob { opacity:.22; } }
   @media (max-width:760px) { .band { padding:28px 20px; border-radius:22px; } }
   .band h2 { margin-bottom:18px; }
   .bar { display:flex; gap:3px; height:18px; border-radius:999px; overflow:hidden; background:rgba(255,255,255,.6); }
@@ -87,10 +118,10 @@
   .legend b { font-size:22px; font-weight:800; letter-spacing:-.02em; }
   .legend span { font-size:13px; opacity:.75; }
   .minis { display:grid; grid-template-columns:repeat(auto-fit,minmax(118px,1fr)); gap:12px; margin-top:28px; }
-  .minis div { background:rgba(255,255,255,.55); border-radius:16px; padding:14px 16px; }
+  .minis .glass { padding:14px 16px; border-radius:16px; }
   .minis b { display:block; font-size:20px; font-weight:800; letter-spacing:-.02em; }
   .minis span { font-size:12px; opacity:.75; }
-  @media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .minis div, :root:where(:not([data-theme="light"])) .bar { background:rgba(255,255,255,.06); } }
+  @media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .bar { background:rgba(255,255,255,.06); } }
 
   /* two columns */
   .two { display:grid; grid-template-columns:1fr 1fr; gap:48px; }
@@ -107,12 +138,38 @@
   .chip b { font-weight:700; }
 
   .rates { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
-  .rate { background:var(--soft); border-radius:18px; padding:18px; }
+  .rate { padding:18px; }
+  .soft-scene { border-radius:24px; padding:14px; background:linear-gradient(135deg, #eef2ff, #fff5e6); }
+  @media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .soft-scene { background:linear-gradient(135deg, #171c30, #221d17); } }
   .rate .k { font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
   .rate .v { font-size:24px; font-weight:800; letter-spacing:-.02em; margin-top:4px; }
   .rate .m { font-size:12px; color:var(--ink-2); margin-top:2px; }
   .src { font-size:12px; color:var(--muted); margin-top:14px; }
   .src a { color:var(--blue); text-decoration:none; font-weight:600; }
+
+  /* signals */
+  .lead { font-size:clamp(18px,2.2vw,24px); font-weight:700; letter-spacing:-.02em; margin:0 0 22px; max-width:760px; }
+  .sig-tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:26px; }
+  .sig-tiles .glass { padding:16px 18px; }
+  .sig-tiles b { display:block; font-size:24px; font-weight:800; letter-spacing:-.02em; }
+  .sig-tiles span { font-size:12px; opacity:.75; }
+  .corr { display:grid; grid-template-columns:minmax(120px,190px) 1fr 52px 82px; align-items:center; gap:12px; padding:9px 0; border-bottom:1px solid rgba(17,18,22,.07); }
+  .corr:last-child { border-bottom:0; }
+  .corr .l { font-size:14px; font-weight:600; }
+  .dv { position:relative; height:12px; border-radius:999px; background:rgba(255,255,255,.55); }
+  .dv::before { content:""; position:absolute; left:50%; top:-3px; bottom:-3px; width:1px; background:rgba(17,18,22,.25); }
+  .dv i { position:absolute; top:0; bottom:0; border-radius:999px; }
+  .corr .rv { text-align:right; font-weight:700; font-size:14px; }
+  .tag { font-size:11px; font-weight:700; border-radius:999px; padding:3px 9px; text-align:center; background:rgba(255,255,255,.6); color:var(--ink-2); }
+  .tag.strong { background:var(--ink); color:var(--page); } .tag.moderate { background:var(--sun); color:var(--sun-ink); }
+  .dvkey { display:flex; justify-content:space-between; font-size:11px; opacity:.6; margin:0 0 4px; padding-left:calc(min(190px, 30%) + 12px); padding-right:146px; }
+  @media (max-width:620px) {
+    .sig-tiles { grid-template-columns:1fr 1fr 1fr; gap:8px; } .sig-tiles .glass { padding:12px; } .sig-tiles b { font-size:17px; }
+    .corr { grid-template-columns:1fr 52px; } .corr .dv { grid-column:1 / -1; grid-row:2; } .corr .tag { display:none; }
+    .dvkey { display:none; }
+  }
+  @media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .dv, :root:where(:not([data-theme="light"])) .tag { background:rgba(255,255,255,.08); }
+    :root:where(:not([data-theme="light"])) .corr { border-color:rgba(255,255,255,.07); } :root:where(:not([data-theme="light"])) .dv::before { background:rgba(255,255,255,.3); } }
 
   /* table */
   .tbl { overflow-x:auto; border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow); }
@@ -142,7 +199,7 @@
     </div>
   </nav>
 
-  <div class="hero">
+  <div class="hero scene"><i class="blob a"></i><i class="blob b"></i><i class="blob c"></i>
     <div class="row">
       <div>
         <h1>Creator outreach,<br>at a glance.</h1>
@@ -159,7 +216,7 @@
     <div class="ins" id="ins"></div>
   </section>
 
-  <div class="band">
+  <div class="band scene"><i class="blob a"></i><i class="blob b"></i>
     <h2>Where it stands</h2>
     <div class="bar" id="bar" role="img"></div>
     <div class="legend" id="legend"></div>
@@ -176,6 +233,11 @@
       <div id="research"></div>
     </div>
   </section>
+
+  <div class="band sky scene"><i class="blob a"></i><i class="blob b"></i>
+    <h2>What predicts a deal<small id="sigsub">Reply behaviour vs outcome</small></h2>
+    <div id="signals"></div>
+  </div>
 
   <section>
     <h2>Invitations</h2>
@@ -230,13 +292,11 @@ function insights(j) {
   const best = j.playbook.variants.find((v) => v.resolved >= 3);
   out.push(best
     ? ['spark', 'Best wording', `“${best.id}” · ${pct(best.rate)} accepted (${best.accepted}/${best.resolved})`]
-    : ['spark', 'Wording test', `${j.playbook.resolved}/3 replies to rank`]);
-  const latest = j.batches.at(-1)?.research;
-  const mReel = marketMid(j.market, 'per_reel');
-  if (latest && mReel) {
-    const gap = latest.per_reel / mReel - 1;
-    out.push(['chart', 'Vs market', `Roster reels ${pct(Math.abs(gap))} ${gap < 0 ? 'below' : 'above'} web rates`]);
-  }
+    : ['spark', 'Wording test', `${j.playbook.resolved} outcome${j.playbook.resolved === 1 ? '' : 's'} so far`]);
+  const sg = j.signals;
+  const strong = sg?.n >= sg?.min_n && sg.features.find((f) => f.strength === 'strong');
+  if (strong) out.push(['chart', 'Deal signal', `${strong.phrase} → ${strong.r > 0 ? 'more' : 'fewer'} deals`]);
+  else if (sg?.median_minutes_to_reply != null) out.push(['clock', 'Typical reply', `${mins(Math.round(sg.median_minutes_to_reply))} · ${Math.round(sg.median_words)} words`]);
   if (k.status.CONFIRMED) out.push(['coin', 'Savings', `${inr(k.savings_vs_max)} under approved max`]);
   if (k.still_chasing) out.push(['clock', 'Chasing', `${k.still_chasing} open · ${k.reminders_sent} reminded`]);
   if (!k.invitations) return [['spark', 'Start', 'Upload a roster to begin']];
@@ -250,7 +310,7 @@ function render(j) {
     [inrK(k.committed_spend), 'committed'],
     [inrK(k.savings_vs_max), 'saved vs max'],
     [k.still_chasing, 'still chasing'],
-  ].map(([v, l]) => `<div><b class="num">${v}</b><span>${l}</span></div>`).join('');
+  ].map(([v, l]) => `<div class="glass"><b class="num">${v}</b><span>${l}</span></div>`).join('');
 
   $('ins').innerHTML = insights(j).map(([ic, t, v]) =>
     `<div><div class="ic">${ICON[ic]}</div><div class="t">${esc(t)}</div><div class="v">${esc(v)}</div></div>`).join('');
@@ -268,7 +328,8 @@ function render(j) {
     [k.fee_vs_benchmark == null ? '–' : k.fee_vs_benchmark.toFixed(2) + '×', 'vs benchmark'],
     [k.avg_counters_to_close == null ? '–' : k.avg_counters_to_close.toFixed(1), 'counters to close'],
     [mins(k.median_minutes_to_settle), 'to settle'],
-  ].map(([v, l]) => `<div><b class="num">${v}</b><span>${l}</span></div>`).join('');
+  ].map(([v, l]) => `<div class="glass"><b class="num">${v}</b><span>${l}</span></div>`).join('');
+  renderSignals(j.signals);
 
   renderLoop(j.playbook);
   renderResearch(j.batches, j.market);
@@ -299,14 +360,34 @@ function renderResearch(batches, market) {
   const live = market.filter((m) => m.fetched_at);
   const cell = (label, v, key) => {
     const mid = marketMid(market, key);
-    return `<div class="rate"><div class="k">${label}</div><div class="v num">${inrK(v)}</div><div class="m">${mid ? 'market ' + inrK(mid) : 'market pending'}</div></div>`;
+    return `<div class="rate glass"><div class="k">${label}</div><div class="v num">${inrK(v)}</div><div class="m">${mid ? 'market ' + inrK(mid) : 'market pending'}</div></div>`;
   };
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
   const sources = [...new Map(live.flatMap((m) => m.sources).map((s) => [host(s.uri), s])).values()];
-  $('research').innerHTML = `<div class="rates">${cell('Reel', r.per_reel, 'per_reel')}${cell('Post', r.per_post, 'per_post')}${cell('Story', r.per_story, 'per_story')}</div>
+  $('research').innerHTML = `<div class="soft-scene"><div class="rates">${cell('Reel', r.per_reel, 'per_reel')}${cell('Post', r.per_post, 'per_post')}${cell('Story', r.per_story, 'per_story')}</div></div>
     <div class="src">${live.length
       ? `${sources.length} web source${sources.length === 1 ? '' : 's'} · ${live.map((m) => esc(m.niche)).join(', ')} · ${sources.slice(0, 3).map((s) => `<a href="${esc(s.uri)}" target="_blank" rel="noopener noreferrer" data-tip="${esc(s.title)}">${esc(host(s.uri).slice(0, 24))}</a>`).join(' · ')}`
       : 'Web research runs on the next 15-minute check'}</div>`;
+}
+
+function renderSignals(sg) {
+  if (!sg) return;
+  $('sigsub').textContent = `Spearman correlation per creator · ${sg.n} settled · ${sg.replies} replies`;
+  const tiles = [
+    [mins(sg.median_minutes_to_reply == null ? null : Math.round(sg.median_minutes_to_reply)), 'reply time'],
+    [sg.median_words == null ? '–' : Math.round(sg.median_words), 'words'],
+    [sg.busiest_window || '–', 'peak (IST)'],
+  ].map(([v, l]) => `<div class="glass"><b class="num">${esc(v)}</b><span>${l}</span></div>`).join('');
+  const rows = sg.features.map((f) => {
+    const r = f.r ?? 0, w = Math.abs(r) * 50;
+    const bar = f.r == null ? '' : `<i style="${r >= 0 ? `left:50%;width:${w}%;background:var(--pos)` : `left:${50 - w}%;width:${w}%;background:var(--neg)`}"></i>`;
+    const tipTxt = f.mean_deal == null ? `${f.label} · n=${f.n}` :
+      `${f.label} · deal avg ${f.mean_deal.toFixed(1)} vs no deal ${f.mean_no_deal == null ? '–' : f.mean_no_deal.toFixed(1)} · n=${f.n}${f.p != null ? ' · p=' + f.p : ''}`;
+    return `<div class="corr" data-tip="${esc(tipTxt)}"><span class="l">${esc(f.label)}</span><div class="dv">${bar}</div>
+      <span class="rv num">${f.r == null ? '–' : (r > 0 ? '+' : '') + r.toFixed(2)}</span><span class="tag ${f.strength}">${esc(f.strength)}</span></div>`;
+  }).join('');
+  $('signals').innerHTML = `<p class="lead">${esc(sg.headline)}</p><div class="sig-tiles">${tiles}</div>
+    <div class="dvkey"><span>← fewer deals</span><span>more deals →</span></div>${rows}`;
 }
 
 function renderBatches(batches) {

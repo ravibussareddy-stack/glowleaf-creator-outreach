@@ -144,6 +144,35 @@ Every `/api/tick` also checks market rates for the niches being negotiated (`lib
 - **Counter-offer emails** add one factual sentence of evidence, and only when our offer meets the figure quoted. The figure is the market midpoint, or the campaign's own roster benchmark. It never quotes a number that argues for a higher ask.
 - **Escalation emails and the dashboard** show the market range next to the roster benchmark, so the manager can see when the roster sits below the market.
 
+## Reply signals: what predicts a deal
+
+`lib/signals.js` stores a few numbers for every reply, never the text:
+- minutes since our last email
+- the hour and weekday in India time
+- the word count
+- whether the creator asked a question, said thanks or named a fee
+
+**Analysis:** one row per settled negotiation. The outcome is 1 for CONFIRMED and 0 for DECLINED; escalated and no-reply invitations are left out. Each signal is compared with the outcome using **Spearman's rank correlation**, which suits skewed values like reply times. A p-value comes from Fisher's z.
+
+**Labels:**
+- |r| ≥ 0.5 is strong, ≥ 0.3 moderate, otherwise weak.
+- Nothing is called a finding until at least 8 negotiations have settled.
+
+**On the dashboard:**
+- the strongest link, in one line
+- median reply time, words per reply, and the busiest reply window
+- a bar per signal: blue means more deals, orange means fewer
+
+## Tone: polite, neutral, no promises
+
+`lib/tone.js` defines one rule that every email to a creator must pass:
+- a courtesy phrase;
+- no "will", "future", "guarantee", "look forward" or other promises;
+- no hype, urgency, or mention of exclusivity or ads;
+- no exclamation marks.
+
+The engine checks each email just before sending and blocks any that fail. Text copied from the roster, such as the campaign name and deliverables, is the manager's wording and is not checked. AI-written counter-offer phrases must pass the same rule before they can be used, and a test runs every template through it.
+
 ## Negotiation learning loop
 
 `lib/playbook.js` learns which **wording** of a counter-offer gets accepted. It never changes the fee.
