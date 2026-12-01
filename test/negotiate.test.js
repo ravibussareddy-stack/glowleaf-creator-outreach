@@ -29,6 +29,12 @@ test('ladder: research floor to cap in three steps', () => {
   assert.deepEqual(counterLadder({ standard: 10000, benchmark: 12000, ask: 14000, max: 14000 }), [12000, 13000, 13500]);
   // ask above max -> third counter is the max
   assert.deepEqual(counterLadder({ standard: 10000, benchmark: 9000, ask: 20000, max: 14000 }), [11000, 12000, 14000]);
+  // Found in the live mock test: benchmark ABOVE the max must not flatten the ladder to the max.
+  assert.deepEqual(counterLadder({ standard: 9000, benchmark: 11667, ask: 20000, max: 11000 }), [10000, 10500, 11000]);
+  // ...nor hand the creator their own ask in round 1.
+  const l = counterLadder({ standard: 10000, benchmark: 12615, ask: 11500, max: 12500 });
+  assert.ok(l[0] < 11500 && l[0] > 10000, String(l));
+  assert.ok(l[0] < l[1] && l[1] <= l[2], String(l));
 });
 
 test('ask within max, changing each time: 3 counters, then agree to the ask, then confirm on yes', () => {

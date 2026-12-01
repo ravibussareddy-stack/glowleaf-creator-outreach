@@ -123,9 +123,10 @@ When you upload a roster, the system works out market rates from the roster itse
 2. **Average price per unit** = sum of standard fees ÷ sum of units. This is worked out per niche when the niche has 2 or more creators, and across the whole roster otherwise. The upload response shows the implied price per reel, post and story.
 3. **Benchmark** for an invitation = price per unit × its units. It is compared with the creator's standard (minimum) fee.
 
-When a creator asks for more than the current offer, the system makes up to 3 counter-offers (rounded to ₹500):
+When a creator asks for more than the current offer, the system makes up to 3 counter-offers:
 
-- They step from a floor to a cap. The floor is the benchmark, but never below the creator's standard fee. The cap is the creator's ask or the approved max, whichever is lower.
+- They step from a floor to a cap. The cap is the creator's ask or the approved max, whichever is lower. Research can lift the floor above the standard fee, but only up to halfway to the cap. So a benchmark above the max can't flatten the ladder, and the creator's own ask is never offered in round 1.
+- Offers are rounded to ₹500, or to ₹100 when the gap between the standard fee and the cap is under ₹2,000.
 - The steps sit at 0, 50% and 75% of the way from floor to cap. If the creator's standard fee is already at or above the benchmark, the first step is 25% instead of 0, so the system concedes slowly.
 - If the ask is above the max, the 3rd counter is the max.
 - If the creator says yes at any point, the deal is confirmed at that offer.
