@@ -1,0 +1,9 @@
+conversation_id,sender,timestamp,message,outcome,final_fee,standard_fee,max_fee,niche
+H-001,brand,2026-09-02 10:00,"Hi Priya, we would like to offer ₹10,000 for 1 Reel and 2 Stories.",CONFIRMED,11000,10000,13000,Skincare
+H-001,creator,2026-09-02 10:20,"Thanks for reaching out! Could you do 12000?",,,,,
+H-001,brand,2026-09-02 11:00,"Thank you for your reply. We are able to offer ₹11,000 for the full scope.",,,,,
+H-001,creator,2026-09-02 11:25,"Yes, that works. Thank you.",,,,,
+H-002,brand,2026-09-03 09:30,"Hello Arnav, we would like to offer ₹8,000 for 1 Reel.",DECLINED,,8000,9500,Fitness
+H-002,creator,2026-09-04 18:40,"not interested",,,,,
+H-003,brand,2026-09-05 12:00,"Hi Zara, our offer is ₹9,000 for 1 Reel and 1 Post.",CONFIRMED,9000,9000,11000,Beauty
+H-003,creator,2026-09-05 12:15,"Sounds good, thanks so much. Happy to confirm.",,,,,

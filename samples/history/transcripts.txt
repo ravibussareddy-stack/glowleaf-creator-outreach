@@ -1,0 +1,12 @@
+=== Conversation: H-008 (Meghna) ===
+Outcome: CONFIRMED 9500
+Niche: Skincare
+[2026-09-16 10:00] Brand: Hi Meghna, we would like to offer ₹9,000 for 1 Reel and 1 Post.
+[2026-09-16 10:12] Meghna: Thank you! Could you do 10000?
+[2026-09-16 10:45] Brand: Thank you for your reply. We are able to offer ₹9,500.
+[2026-09-16 11:00] Meghna: Yes, thanks, that's fine.
+
+=== Conversation: H-009 (Kunal) ===
+Niche: Fitness
+17/09/2026, 9:00 pm - Glowleaf: We would like to offer ₹8,000 for 1 Reel.
+18/09/2026, 11:30 pm - Kunal: no thanks

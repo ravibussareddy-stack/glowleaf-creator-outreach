@@ -171,6 +171,27 @@
   @media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .dv, :root:where(:not([data-theme="light"])) .tag { background:rgba(255,255,255,.08); }
     :root:where(:not([data-theme="light"])) .corr { border-color:rgba(255,255,255,.07); } :root:where(:not([data-theme="light"])) .dv::before { background:rgba(255,255,255,.3); } }
 
+  /* history import */
+  .hist { display:grid; grid-template-columns:1.1fr 1fr; gap:24px; align-items:start; }
+  @media (max-width:860px) { .hist { grid-template-columns:1fr; } }
+  .drop { display:block; border-radius:24px; padding:28px; text-align:center; cursor:pointer; border:1.5px dashed color-mix(in srgb, var(--blue) 45%, transparent); }
+  .drop.over { border-style:solid; transform:scale(1.01); }
+  .drop .ic { width:48px; height:48px; border-radius:14px; margin:0 auto 12px; display:grid; place-items:center; background:var(--blue); color:#fff; box-shadow:0 8px 20px rgba(49,87,246,.3); }
+  .drop .ic svg { width:22px; height:22px; }
+  .drop b { display:block; font-size:17px; }
+  .drop span { font-size:13px; color:var(--ink-2); }
+  .fmts { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:14px; }
+  .fmts i { font-style:normal; font-size:11px; font-weight:700; letter-spacing:.04em; padding:3px 8px; border-radius:6px; background:rgba(255,255,255,.7); color:var(--ink-2); }
+  @media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .fmts i { background:rgba(255,255,255,.08); } }
+  .hstats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+  .hstats .glass { padding:14px 16px; } .hstats b { display:block; font-size:22px; font-weight:800; letter-spacing:-.02em; } .hstats span { font-size:12px; opacity:.75; }
+  .hfile { display:flex; justify-content:space-between; gap:10px; padding:10px 2px; border-bottom:1px solid var(--line); font-size:13px; }
+  .hfile:last-child { border-bottom:0; }
+  .hfile .n { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hfile .m { color:var(--muted); white-space:nowrap; }
+  .hfile .bad { color:var(--s-declined); }
+  #hmsg { margin-top:12px; font-size:13px; color:var(--ink-2); min-height:1em; }
+
   /* table */
   .tbl { overflow-x:auto; border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow); }
   table { width:100%; border-collapse:collapse; font-size:14px; }
@@ -238,6 +259,26 @@
     <h2>What predicts a deal<small id="sigsub">Reply behaviour vs outcome</small></h2>
     <div id="signals"></div>
   </div>
+
+  <section>
+    <h2>Past conversations<small>Feeds the feedback repo · signals · wording loop</small></h2>
+    <div class="hist">
+      <div class="soft-scene">
+        <label class="drop glass" id="drop" for="hfile">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
+          <b>Add conversation history</b>
+          <span>Drop files or click · several at once</span>
+          <div class="fmts"><i>CSV</i><i>XLSX</i><i>JSON</i><i>TXT</i><i>WhatsApp</i><i>EML</i><i>MBOX</i></div>
+        </label>
+        <input id="hfile" type="file" multiple accept=".csv,.tsv,.xlsx,.xls,.json,.txt,.eml,.mbox">
+        <div id="hmsg"></div>
+      </div>
+      <div>
+        <div class="hstats" id="hstats"></div>
+        <div id="hfiles"></div>
+      </div>
+    </div>
+  </section>
 
   <section>
     <h2>Invitations</h2>
@@ -330,6 +371,7 @@ function render(j) {
     [mins(k.median_minutes_to_settle), 'to settle'],
   ].map(([v, l]) => `<div class="glass"><b class="num">${v}</b><span>${l}</span></div>`).join('');
   renderSignals(j.signals);
+  renderHistory(j.history);
 
   renderLoop(j.playbook);
   renderResearch(j.batches, j.market);
@@ -351,7 +393,8 @@ function renderLoop(p) {
     const top = solid.reduce((a, b) => (b.rate > a.rate ? b : a));
     return `<span class="chip">${LABEL[f]}: <b>${esc(top.value)}</b> · ${pct(top.rate)}</span>`;
   }).join('');
-  $('loop').innerHTML = rows + `<div class="chips">${chips || `<span class="chip"><b>${p.resolved}</b> resolved · factors rank after 3 each</span>`}</div>`;
+  const past = p.history_counters ? `<span class="chip"><b>+${p.history_counters}</b> past counters · ${p.history_examples} winning phrases</span>` : '';
+  $('loop').innerHTML = rows + `<div class="chips">${chips || `<span class="chip"><b>${p.resolved}</b> resolved · factors rank after 3 each</span>`}${past}</div>`;
 }
 
 function renderResearch(batches, market) {
@@ -372,7 +415,7 @@ function renderResearch(batches, market) {
 
 function renderSignals(sg) {
   if (!sg) return;
-  $('sigsub').textContent = `Spearman correlation per creator · ${sg.n} settled · ${sg.replies} replies`;
+  $('sigsub').textContent = `Spearman correlation per creator · ${sg.n_live ?? sg.n} live + ${sg.n_history ?? 0} past negotiations`;
   const tiles = [
     [mins(sg.median_minutes_to_reply == null ? null : Math.round(sg.median_minutes_to_reply)), 'reply time'],
     [sg.median_words == null ? '–' : Math.round(sg.median_words), 'words'],
@@ -389,6 +432,46 @@ function renderSignals(sg) {
   $('signals').innerHTML = `<p class="lead">${esc(sg.headline)}</p><div class="sig-tiles">${tiles}</div>
     <div class="dvkey"><span>← fewer deals</span><span>more deals →</span></div>${rows}`;
 }
+
+function renderHistory(h) {
+  if (!h) return;
+  const deals = h.outcomes.CONFIRMED || 0, settled = deals + (h.outcomes.DECLINED || 0);
+  $('hstats').innerHTML = [
+    [h.conversations, 'conversations'],
+    [h.counters, 'counter-offers'],
+    [settled ? Math.round(deals / settled * 100) + '%' : '–', 'past deal rate'],
+  ].map(([v, l]) => `<div class="glass"><b class="num">${esc(v)}</b><span>${l}</span></div>`).join('');
+  $('hfiles').innerHTML = h.files.length ? h.files.map((f) => `<div class="hfile">
+      <span class="n" data-tip="${esc(f.name)}">${esc(f.name)}</span>
+      <span class="m">${f.error ? `<span class="bad" data-tip="${esc(f.error)}">couldn't read</span>` : `${esc((f.format || '').toUpperCase())} · +${f.added}${f.duplicates ? ` · ${f.duplicates} dup` : ''}`}</span></div>`).join('')
+    : '<p class="empty" style="margin:0">No history yet.</p>';
+}
+
+async function importFiles(list) {
+  const files = [...list];
+  if (!files.length) return;
+  let added = 0, failed = [];
+  for (const [n, f] of files.entries()) {
+    $('hmsg').textContent = `Importing ${n + 1}/${files.length} · ${f.name}`;
+    if (f.size > 3 * 1024 * 1024) { failed.push(`${f.name} (over 3 MB)`); continue; }
+    const buf = new Uint8Array(await f.arrayBuffer());
+    let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    try {
+      const r = await fetch('/api/history', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ files: [{ name: f.name, file_base64: btoa(bin) }] }) });
+      const j = await r.json();
+      added += j.added || 0;
+      if (j.errors?.length) failed.push(...j.errors);
+    } catch { failed.push(f.name); }
+  }
+  $('hmsg').innerHTML = `<b>+${added}</b> conversation${added === 1 ? '' : 's'} added${failed.length ? ` · <span style="color:var(--s-declined)" data-tip="${esc(failed.join(' | '))}">${failed.length} not read</span>` : ''}`;
+  $('hfile').value = '';
+  load();
+}
+$('hfile').onchange = () => importFiles($('hfile').files);
+const drop = $('drop');
+['dragenter', 'dragover'].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', (ev) => importFiles(ev.dataTransfer.files));
 
 function renderBatches(batches) {
   if (!batches.length) { $('batches').innerHTML = '<p class="empty">No uploads yet.</p>'; return; }
