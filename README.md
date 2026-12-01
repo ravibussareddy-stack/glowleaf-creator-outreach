@@ -142,7 +142,7 @@ Examples (standard ₹10,000, max ₹14,000):
 Every `/api/tick` also checks market rates for the niches being negotiated (`lib/market.js`):
 - **Gemini with Google Search** finds published Indian creator rate cards: fee ranges per reel, story and post, with the web sources used. Answers without sources or with impossible numbers are thrown away. Results are cached per niche for 7 days.
 - **It never sets a fee.** The fee ladder and the approved max do that.
-- **Counter-offer emails** add one factual sentence of evidence, and only when our offer meets the figure quoted. The figure is the market midpoint, or the campaign's own roster benchmark. It never quotes a number that argues for a higher ask.
+- **Counter-offer emails** add one factual sentence of evidence, and only when our offer meets the figure quoted. The figure is the market midpoint, or the campaign's own roster benchmark. The roster benchmark is quoted only when it averages at least 3 creators; with fewer, it is mostly the creator's own fee. It never quotes a number that argues for a higher ask.
 - **Escalation emails and the dashboard** show the market range next to the roster benchmark, so the manager can see when the roster sits below the market.
 
 ## Past conversation history (feedback repo)

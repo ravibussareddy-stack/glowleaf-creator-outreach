@@ -34,6 +34,8 @@ export const MESSY = [
   ['can u do better?', 'counter', null],
   ['bit low, can u increase', 'counter', null],
   ['thoda zyada karo', 'counter', null],
+  ['why would I agree for such a low price', 'counter', null], // from the live test
+  ['this offer is too low', 'counter', null],
   // --- no ---
   ['nahi yaar', 'decline', null],
   ['nope', 'decline', null],

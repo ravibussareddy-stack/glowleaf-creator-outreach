@@ -128,13 +128,15 @@ test('market research without sources or with nonsense numbers is rejected', asy
 });
 
 test('evidence sentence only quotes a figure our offer meets', () => {
-  const s = { niche: 'Skincare', research: { benchmark_fee: 9000, deliverables: { reel: 1, story: 2 } } };
+  const s = { niche: 'Skincare', research: { benchmark_fee: 9000, peers: 4, deliverables: { reel: 1, story: 2 } } };
   const market = { skincare: { fetched_at: new Date().toISOString(), per_reel: { low: 6000, high: 10000 }, per_story: { low: 1000, high: 2000 }, sources: [{}] } };
   assert.deepEqual(marketRangeFor(s, market), { low: 8000, high: 14000, sources: 1, fetched_at: market.skincare.fetched_at });
   assert.equal(evidenceFor(s, 11000, market).kind, 'market'); // midpoint 11000
   assert.match(evidenceFor(s, 11000, market).text, /₹11,000/);
   assert.equal(evidenceFor(s, 10000, market).kind, 'roster'); // below market midpoint, above roster benchmark
   assert.equal(evidenceFor(s, 8500, market).kind, 'none');
+  // From the live test: a one-creator roster's "average" is the creator's own fee, so it is not quoted.
+  assert.equal(evidenceFor({ ...s, research: { ...s.research, peers: 1 } }, 10000, {}).kind, 'none');
 });
 
 test('refreshMarket caches per niche and backs off after a failure', async () => {

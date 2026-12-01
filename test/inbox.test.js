@@ -76,3 +76,9 @@ test('no Gmail credentials: skipped cleanly', async () => {
   const r = await processInbox();
   assert.equal(r.skipped, 'no Gmail credentials');
 });
+
+test('Gmail reply header wrapped over two lines is removed', async () => {
+  const { stripQuoted } = await import('../lib/inbox.js');
+  const body = 'I would like 28000 in fees\n\nOn Tue, Dec 1, 2026 at 2:28 PM Glowleaf Partnerships <\nbdsravitejareddy09@gmail.com> wrote:\n> Dear Ravi,';
+  assert.equal(stripQuoted(body), 'I would like 28000 in fees');
+});
