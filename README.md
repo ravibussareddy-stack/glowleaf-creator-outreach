@@ -8,6 +8,7 @@ MESA Term 2 mid-term build — Glowleaf Skincare.
 
 The page is a five-page dashboard with no page scrolling. Move between pages with the left navigator (a bottom bar on phones), by scrolling (each page snaps into place), or with keys 1–5:
 
+0. **Upload & data** (first page): upload a roster, download a sample roster, add conversation history, and see every invitation.
 1. **Key insights:**
    - KPIs: cost (agreed fees), influencers onboarded, win rate, wins and losses, budget utilised, savings against the max, the disagreement score between the two AI readers, and the estimated Gemini API cost.
    - The outreach funnel: creators reached, then how many said yes to the offer, counter 1, counter 2 or the final counter, followed by rejected, escalated and still in progress.
@@ -15,7 +16,23 @@ The page is a five-page dashboard with no page scrolling. Move between pages wit
 2. **Escalations:** every request outside the brief, with its topic, current offer and asks, and a reply link.
 3. **Collaborators:** everyone who agreed, with their final fee, scope, posting date, saving against the max, and the email they said yes to.
 4. **Learning:** what predicts a deal, wording that works, rates and API usage.
-5. **Upload & data:** upload a roster, add conversation history, and see every invitation.
+
+**Test data:**
+- Uploads can be marked as test data with the **Test upload** box, or `POST /api/upload?test=1`. Rosters where every address is `@example.com`, `@….test` or similar are marked automatically.
+- **Hide test data**, top right on every page, removes test data from every number and page. The API equivalent is `GET /api/status?exclude_test=1`.
+- Test rows are tagged **TEST**.
+
+**Demo data** shows how the dashboard looks with a full history: 26 invitations across 2 campaigns, covering every outcome. It's written straight into the database, marked as test, and never emailed. It gets no reminders, no summary and no replies.
+
+```bash
+node --env-file=.env.local scripts/seed-demo.mjs seed        # add or refresh
+node --env-file=.env.local scripts/seed-demo.mjs remove      # delete it
+node --env-file=.env.local scripts/seed-demo.mjs mark-test   # mark all existing uploads as test
+```
+
+**Sample rosters:**
+- `samples/sample-roster-demo.xlsx` has 8 creators across 2 campaigns, all at `@example.com`. It's safe to upload and is treated as test data. It can also be downloaded from the Upload page.
+- To get a roster whose offers come to your own inbox, run `node scripts/make-sample-rosters.mjs --to you@gmail.com --manager you@work.com --out my-test.xlsx`.
 
 **Tour:** first-time visitors get a welcome screen and a 9-step guided tour. The **Tour** button replays it.
 

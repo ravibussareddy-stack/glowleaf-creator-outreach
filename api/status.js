@@ -8,18 +8,23 @@
 import { getDashboard } from '../lib/engine.js';
 
 const TTL_MS = 10_000;
-let cached = null; // { at, body }
+const cache = new Map(); // view -> { at, body }
 
 export default async function handler(req, res) {
-  const fresh = /^(1|true)$/.test(String(req.query?.fresh ?? new URL(req.url || '/', 'http://x').searchParams.get('fresh') ?? ''));
+  const q = (k) => String(req.query?.[k] ?? new URL(req.url || '/', 'http://x').searchParams.get(k) ?? '');
+  const fresh = /^(1|true)$/.test(q('fresh'));
+  // ?exclude_test=1 leaves out uploads marked as test data.
+  const excludeTest = /^(1|true)$/.test(q('exclude_test'));
+  const view = excludeTest ? 'real' : 'all';
+  const cached = cache.get(view);
   try {
     if (!fresh && cached && Date.now() - cached.at < TTL_MS) {
       res.setHeader?.('Cache-Control', 'public, s-maxage=15, stale-while-revalidate=120');
       res.setHeader?.('X-Cache', 'instance');
       return res.status(200).json(cached.body);
     }
-    const body = { ok: true, ...(await getDashboard()) };
-    cached = { at: Date.now(), body };
+    const body = { ok: true, ...(await getDashboard({ excludeTest })) };
+    cache.set(view, { at: Date.now(), body });
     res.setHeader?.('Cache-Control', fresh ? 'no-store' : 'public, s-maxage=15, stale-while-revalidate=120');
     return res.status(200).json(body);
   } catch (e) {
@@ -28,4 +33,4 @@ export default async function handler(req, res) {
 }
 
 /** For tests: forget the instance cache. */
-export const _resetCache = () => { cached = null; };
+export const _resetCache = () => cache.clear();

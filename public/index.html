@@ -149,7 +149,7 @@
 
   /* ---------- page 5: data ---------- */
   .two { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
-  .drop { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:6px; padding:18px; border-radius:18px; cursor:pointer; border:1.5px dashed color-mix(in srgb, var(--blue) 45%, transparent); min-height:150px; }
+  .drop { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:6px; padding:16px; border-radius:18px; cursor:pointer; border:1.5px dashed color-mix(in srgb, var(--blue) 45%, transparent); min-height:130px; }
   .drop.over { border-style:solid; }
   .drop .ic { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background:var(--blue); color:#fff; } .drop .ic svg { width:20px; height:20px; }
   .drop b { font-size:15px; } .drop span { font-size:12px; color:var(--ink-2); }
@@ -159,6 +159,20 @@
   input[type=file] { display:none; }
   .msg { font-size:12px; margin-top:8px; color:var(--ink-2); min-height:1em; }
   .msg .err { color:var(--s-declined); font-weight:600; }
+
+  /* ---------- hide test data ---------- */
+  .topbar { position:fixed; top:14px; right:22px; z-index:30; }
+  .toggle { display:flex; align-items:center; gap:10px; border:1px solid var(--line); background:color-mix(in srgb, var(--page) 80%, transparent); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+    color:var(--ink); border-radius:999px; padding:7px 14px 7px 8px; font:600 13px/1 inherit; font-family:inherit; cursor:pointer; box-shadow:0 6px 18px rgba(17,18,22,.08); }
+  .toggle .sw { width:34px; height:20px; border-radius:999px; background:var(--line); position:relative; transition:background .2s; }
+  .toggle .sw i { position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:left .2s; }
+  .toggle[aria-checked="true"] .sw { background:var(--blue); } .toggle[aria-checked="true"] .sw i { left:16px; }
+  .toggle .cnt { font-size:11px; color:var(--muted); font-weight:600; }
+  .testtag { font-size:10px; font-weight:800; letter-spacing:.06em; color:var(--ink-2); border:1px solid var(--line); border-radius:5px; padding:0 5px; margin-left:6px; vertical-align:1px; }
+  .chk { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:600; margin-top:10px; cursor:pointer; }
+  .chk input { width:16px; height:16px; accent-color:var(--blue); }
+  .ph { padding-right:220px; }
+  @media (max-width:760px) { .topbar { top:10px; right:12px; } .toggle span:nth-child(2) { font-size:12px; } .ph { padding-right:0; padding-top:44px; } }
 
   /* ---------- tour ---------- */
   #spot { position:fixed; z-index:41; border-radius:16px; box-shadow:0 0 0 4px var(--sun), 0 0 0 9999px rgba(10,12,20,.55); pointer-events:none; transition:all .35s ease; display:none; }
@@ -195,17 +209,41 @@
 <body>
 <nav class="rail" aria-label="Pages">
   <div class="logo">G<span class="full" style="color:inherit">lowleaf</span><span>.</span></div>
-  <button class="navbtn on" data-go="p-insights" id="nav-insights" title="Key insights"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span class="lbl">Key insights</span></button>
+  <button class="navbtn on" data-go="p-data" id="nav-data" title="Upload &amp; data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span class="lbl">Upload &amp; data</span></button>
+  <button class="navbtn" data-go="p-insights" id="nav-insights" title="Key insights"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span class="lbl">Key insights</span></button>
   <button class="navbtn" data-go="p-esc" id="nav-esc" title="Escalations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span class="lbl">Escalations</span><span class="badge" id="escBadge" hidden></span></button>
   <button class="navbtn" data-go="p-collab" id="nav-collab" title="Collaborators"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg><span class="lbl">Collaborators</span></button>
   <button class="navbtn" data-go="p-learn" id="nav-learn" title="Learning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg><span class="lbl">Learning</span></button>
-  <button class="navbtn" data-go="p-data" id="nav-data" title="Upload &amp; data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span class="lbl">Upload &amp; data</span></button>
   <div class="grow"></div>
   <button class="pill ghost" id="tourBtn" title="Take the tour"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z"/></svg><span class="lbl">Tour</span></button>
   <div class="live" id="live"><i></i><span class="lbl">Loading…</span></div>
 </nav>
 
+<div class="topbar"><button class="toggle" id="hideTest" role="switch" aria-checked="false"><span class="sw"><i></i></span><span>Hide test data</span><span class="cnt" id="testCnt"></span></button></div>
 <main class="pages" id="pages">
+  <section class="page" id="p-data" data-nav="nav-data">
+    <div class="ph"><div><h1>Upload &amp; data</h1><p>Start outreach, add past conversations, and see every invitation.</p></div></div>
+    <div class="two" style="flex:none">
+      <div class="scene skyb" style="padding:12px" id="t-upload"><i class="blob a"></i><i class="blob b"></i>
+        <label class="drop glass" for="roster" id="rosterDrop">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
+          <b>Upload roster</b><span>.xlsx with "Creators" and "Invitations" sheets · bad files send nothing</span>
+        </label><input id="roster" type="file" accept=".xlsx">
+        <label class="chk"><input type="checkbox" id="asTest"> Test upload <span class="sub">(can be hidden; @example.com rosters are always test)</span></label>
+        <div class="msg" id="rosterMsg"></div>
+        <a class="sub" href="/samples/sample-roster-demo.xlsx" download>Download a sample roster</a>
+      </div>
+      <div class="scene peach" style="padding:12px" id="t-history"><i class="blob a"></i><i class="blob b"></i>
+        <label class="drop glass" for="hfile" id="histDrop">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+          <b>Add conversation history</b><span id="histSub">Feeds the feedback repo, signals and wording loop</span>
+          <div class="fmts"><i>CSV</i><i>XLSX</i><i>JSON</i><i>TXT</i><i>WhatsApp</i><i>EML</i><i>MBOX</i></div>
+        </label><input id="hfile" type="file" multiple accept=".csv,.tsv,.xlsx,.xls,.json,.txt,.eml,.mbox"><div class="msg" id="histMsg"></div>
+      </div>
+    </div>
+    <div class="card fill" style="padding:0" id="t-all"><div class="scroll" style="flex:1" id="all"></div></div>
+  </section>
+
   <section class="page" id="p-insights" data-nav="nav-insights">
     <div class="ph"><div><h1>Key insights</h1><p id="insSub">All uploads</p></div></div>
     <div class="scene sun kpiwrap" id="t-kpis"><i class="blob a"></i><i class="blob b"></i><i class="blob c"></i><div class="kpis" id="kpis"></div></div>
@@ -235,25 +273,6 @@
     </div>
   </section>
 
-  <section class="page" id="p-data" data-nav="nav-data">
-    <div class="ph"><div><h1>Upload &amp; data</h1><p>Start outreach, add past conversations, and see every invitation.</p></div></div>
-    <div class="two" style="flex:none">
-      <div class="scene skyb" style="padding:12px" id="t-upload"><i class="blob a"></i><i class="blob b"></i>
-        <label class="drop glass" for="roster" id="rosterDrop">
-          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
-          <b>Upload roster</b><span>.xlsx with "Creators" and "Invitations" sheets · bad files send nothing</span>
-        </label><input id="roster" type="file" accept=".xlsx"><div class="msg" id="rosterMsg"></div>
-      </div>
-      <div class="scene peach" style="padding:12px" id="t-history"><i class="blob a"></i><i class="blob b"></i>
-        <label class="drop glass" for="hfile" id="histDrop">
-          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
-          <b>Add conversation history</b><span id="histSub">Feeds the feedback repo, signals and wording loop</span>
-          <div class="fmts"><i>CSV</i><i>XLSX</i><i>JSON</i><i>TXT</i><i>WhatsApp</i><i>EML</i><i>MBOX</i></div>
-        </label><input id="hfile" type="file" multiple accept=".csv,.tsv,.xlsx,.xls,.json,.txt,.eml,.mbox"><div class="msg" id="histMsg"></div>
-      </div>
-    </div>
-    <div class="card fill" style="padding:0" id="t-all"><div class="scroll" style="flex:1" id="all"></div></div>
-  </section>
 </main>
 
 <div id="spot"></div>
@@ -307,7 +326,7 @@ function renderInsights(j) {
     tile('kpi-dis', 'Disagreement score', k.disagreement.average == null ? '–' : k.disagreement.average.toFixed(2), k.disagreement.replies ? `${pct(k.disagreement.uncertain_share)} of ${k.disagreement.replies} replies needed a check` : 'no replies read yet'),
     tile('kpi-api', 'API cost (est.)', inr(api.inr ?? 0), `$${(api.usd ?? 0).toFixed(2)} · ${api.calls ?? 0} Gemini calls`),
   ].join('');
-  $('insSub').textContent = `${j.batches.length} upload${j.batches.length === 1 ? '' : 's'} · ${k.invitations} invitations · data from ${new Date(j.generated_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+  $('insSub').textContent = `${hideTest ? 'Test data hidden · ' : ''}${j.batches.length} upload${j.batches.length === 1 ? '' : 's'} · ${k.invitations} invitations · data from ${new Date(j.generated_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
 
   // Funnel: how many we reached, and on which of our emails they said yes.
   const f = k.funnel, max = Math.max(1, f.reached);
@@ -331,7 +350,7 @@ function renderInsights(j) {
   const sg = j.signals, strong = sg?.n >= sg?.min_n && sg.features.find((x) => x.strength === 'strong');
   if (strong) out.push(['spark', 'Deal signal', `${strong.phrase} → ${strong.r > 0 ? 'more' : 'fewer'} deals`]);
   if (k.still_chasing) out.push(['clock', 'Chasing', `${k.still_chasing} open · ${k.reminders_sent} reminded`]);
-  if (!k.invitations) out.push(['spark', 'Start', 'Upload a roster on the last page']);
+  if (!k.invitations) out.push(['spark', 'Start', 'Upload a roster on the first page']);
   $('ins').innerHTML = out.slice(0, 4).map(([ic, t, v]) => `<div><span class="ic">${ICON[ic]}</span><span><b>${esc(t)}</b><span>${esc(v)}</span></span></div>`).join('');
 }
 
@@ -345,7 +364,7 @@ function renderEscalations(j) {
   };
   $('esc').innerHTML = list.length ? list.map((i) => `
     <div class="glass esc">
-      <div class="top"><span class="who">${esc(i.creator)}</span><span class="id num">${esc(i.invite_id)}</span></div>
+      <div class="top"><span class="who">${esc(i.creator)}${i.test ? '<span class="testtag">TEST</span>' : ''}</span><span class="id num">${esc(i.invite_id)}</span></div>
       <span class="tag">${esc(topic(i))}</span>
       <dl class="meta">
         <dt>Campaign</dt><dd>${esc(i.campaign)}</dd>
@@ -369,7 +388,7 @@ function renderCollab(j) {
   $('collab').innerHTML = list.length ? `<table>
     <tr><th>Creator</th><th>Campaign</th><th>Scope</th><th>Post by</th><th class="n">Agreed fee</th><th class="n">Standard / max</th><th class="n">Saved</th><th>Closed at</th><th>Confirmed</th></tr>
     ${list.map((i) => `<tr data-tip="${esc(i.email)}">
-      <td><b>${esc(i.creator)}</b> <span class="sub">${esc(i.niche || '')}</span></td>
+      <td><b>${esc(i.creator)}</b> <span class="sub">${esc(i.niche || '')}</span>${i.test ? '<span class="testtag">TEST</span>' : ''}</td>
       <td>${esc(i.campaign)}</td><td>${esc(i.deliverables)}</td><td>${esc(niceDate(i.post_deadline))}</td>
       <td class="n num"><b>${inr(i.confirmed_fee)}</b></td>
       <td class="n num sub">${inrK(i.standard_fee)} / ${inrK(i.max_fee)}</td>
@@ -408,7 +427,7 @@ function renderData(j) {
   const rows = j.batches.slice().reverse().flatMap((b) => b.invitations.map((i) => ({ ...i, batch: b.created_at })));
   $('all').innerHTML = rows.length ? `<table>
     <tr><th>Invite</th><th>Creator</th><th>Status</th><th class="n">Fee</th><th class="n">Asks</th><th class="n">Rounds</th><th>Uploaded</th></tr>
-    ${rows.map((i) => `<tr data-tip="${esc((i.notes || []).at(-1) || '')}"><td class="num">${esc(i.invite_id)}</td><td><b>${esc(i.creator)}</b> <span class="sub">${esc(i.niche || '')}</span></td><td>${st(i.status)}</td><td class="n num"><b>${inr(i.confirmed_fee ?? i.offered_fee)}</b></td><td class="n num">${i.asks?.length ? i.asks.map(inrK).join(' → ') : '–'}</td><td class="n num">${i.counter_rounds ?? 0}/3</td><td class="sub">${day(i.batch)}</td></tr>`).join('')}</table>`
+    ${rows.map((i) => `<tr data-tip="${esc((i.notes || []).at(-1) || '')}"><td class="num">${esc(i.invite_id)}${i.test ? '<span class="testtag">TEST</span>' : ''}</td><td><b>${esc(i.creator)}</b> <span class="sub">${esc(i.niche || '')}</span></td><td>${st(i.status)}</td><td class="n num"><b>${inr(i.confirmed_fee ?? i.offered_fee)}</b></td><td class="n num">${i.asks?.length ? i.asks.map(inrK).join(' → ') : '–'}</td><td class="n num">${i.counter_rounds ?? 0}/3</td><td class="sub">${day(i.batch)}</td></tr>`).join('')}</table>`
     : '<p class="empty">No invitations yet. Upload a roster above.</p>';
   const h = j.history;
   if (h) $('histSub').textContent = h.conversations ? `${h.conversations} conversations imported · ${h.counters} counter-offers learned` : 'Feeds the feedback repo, signals and wording loop';
@@ -418,16 +437,24 @@ function render(j) { renderInsights(j); renderEscalations(j); renderCollab(j); r
 
 // ---------------- data with cache ----------------
 // Show this browser's last copy instantly, then refresh from the (edge-cached) API.
-const CACHE_KEY = 'gl_dash_v2';
+let hideTest = false; try { hideTest = localStorage.getItem('gl_hide_test') === '1'; } catch {}
+const cacheKey = () => 'gl_dash_v3_' + (hideTest ? 'real' : 'all');
+function paintToggle(j) {
+  $('hideTest').setAttribute('aria-checked', String(hideTest));
+  if (j?.test_data) $('testCnt').textContent = j.test_data.invitations ? `${j.test_data.invitations} test rows` : 'none';
+}
+$('hideTest').onclick = () => { hideTest = !hideTest; try { localStorage.setItem('gl_hide_test', hideTest ? '1' : '0'); } catch {} paintToggle(); showCached(); load(); };
 function setLive(text, stale) { $('live').className = 'live' + (stale ? ' stale' : ''); $('live').innerHTML = `<i></i><span class="lbl">${esc(text)}</span>`; }
-try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (c?.ok) { render(c); setLive('Cached · updating…', true); } } catch {}
+function showCached() { try { const c = JSON.parse(localStorage.getItem(cacheKey()) || 'null'); if (c?.ok) { render(c); paintToggle(c); setLive('Cached · updating…', true); } } catch {} }
+paintToggle(); showCached();
 async function load(fresh) {
   try {
-    const r = await fetch('/api/status' + (fresh ? '?fresh=1' : ''), fresh ? { cache: 'no-store' } : {});
+    const qs = [hideTest ? 'exclude_test=1' : '', fresh ? 'fresh=1' : ''].filter(Boolean).join('&');
+    const r = await fetch('/api/status' + (qs ? '?' + qs : ''), fresh ? { cache: 'no-store' } : {});
     const j = await r.json();
     if (!j.ok) throw new Error((j.errors || []).join(' ') || 'Could not load');
-    render(j);
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify(j)); } catch {}
+    render(j); paintToggle(j);
+    try { localStorage.setItem(cacheKey(), JSON.stringify(j)); } catch {}
     setLive(`Updated ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
   } catch (e) { setLive(e.message, true); }
 }
@@ -447,7 +474,7 @@ const io = new IntersectionObserver((ents) => ents.forEach((e) => {
 document.querySelectorAll('.page').forEach((p) => io.observe(p));
 // Open on the page named in the link (#esc, #collab…), not wherever the browser last scrolled to.
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const startPage = $('p-' + location.hash.slice(1)) ? 'p-' + location.hash.slice(1) : 'p-insights';
+const startPage = $('p-' + location.hash.slice(1)) ? 'p-' + location.hash.slice(1) : 'p-data';
 addEventListener('load', () => go(startPage, false));
 go(startPage, false);
 let tourOn = false;
@@ -461,10 +488,10 @@ document.addEventListener('keydown', (e) => {
 async function toB64(f) { const buf = new Uint8Array(await f.arrayBuffer()); let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(bin); }
 async function uploadRoster(f) {
   $('rosterMsg').textContent = 'Uploading…';
-  const r = await fetch('/api/upload', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ file_base64: await toB64(f) }) });
+  const r = await fetch('/api/upload' + ($('asTest').checked ? '?test=1' : ''), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ file_base64: await toB64(f) }) });
   const j = await r.json().catch(() => ({ ok: false, errors: ['Bad response from server'] }));
   $('roster').value = '';
-  $('rosterMsg').innerHTML = j.ok ? `<b>${j.sent}/${j.invites}</b> offers sent.` : `<span class="err">Nothing sent.</span> ${esc((j.errors || []).join(' · '))}`;
+  $('rosterMsg').innerHTML = j.ok ? `<b>${j.sent}/${j.invites}</b> offers sent${j.test ? ' · marked as test data' : ''}.` : `<span class="err">Nothing sent.</span> ${esc((j.errors || []).join(' · '))}`;
   load(true);
 }
 $('roster').onchange = () => $('roster').files[0] && uploadRoster($('roster').files[0]);
@@ -502,14 +529,16 @@ document.addEventListener('mousemove', (e) => {
 
 // ---------------- tour ----------------
 const STEPS = [
-  ['nav-insights', 'Page navigator', 'Jump between the five pages here, or just scroll: each page snaps into place. Keys 1–5 work too.'],
+  ['t-upload', 'Start here', 'Upload a roster to send offers. Bad files are rejected and nothing goes out. Tick "Test upload" for trial runs; a sample roster is linked below.', 'p-data'],
+  ['hideTest', 'Hide test data', 'Demo and test uploads are tagged TEST. Switch this on to see only real campaigns in every number and page.'],
+  ['nav-data', 'Page navigator', 'Jump between the five pages here, or just scroll: each page snaps into place. Keys 1–5 work too.'],
   ['t-kpis', 'Key numbers', 'Cost, creators onboarded, win rate, budget used, savings, how often the two AI readers disagreed, and the Gemini API cost.'],
   ['t-funnel', 'Outreach funnel', 'How many creators were reached, and whether they said yes to the offer or to the first, second or final counter. Rejections and escalations below.'],
   ['t-ins', 'What needs attention', 'The few things worth acting on, most urgent first.'],
   ['t-esc', 'Escalations', 'Requests outside the brief, like exclusivity or ad usage. The system neither agreed nor refused. Reply to the creator from here.', 'p-esc'],
   ['t-collabchips', 'Collaborators', 'Everyone who agreed, with their final fee, scope and the saving against the max.', 'p-collab'],
   ['t-signals', 'Learning', 'What predicts a deal, which wording works, the research behind the numbers and API usage.', 'p-learn'],
-  ['t-upload', 'Start here', 'Upload a roster to send offers. Bad files are rejected and nothing goes out. Past conversations can be added on the right.', 'p-data'],
+  ['t-history', 'Past conversations', 'Add earlier creator chats (CSV, Excel, WhatsApp, email exports…). They feed the learning on the Learning page.', 'p-data'],
   ['tourBtn', 'Replay any time', 'Open this tour again from here.'],
 ];
 let stepIx = 0;
@@ -528,13 +557,13 @@ function showStep() {
   $('tipH').textContent = h; $('tipP').textContent = p;
   $('tipStep').textContent = `${stepIx + 1} of ${STEPS.length}`;
   $('tipNext').textContent = stepIx === STEPS.length - 1 ? 'Done' : 'Next';
-  const pageEl = page ? $(page) : ($(id).closest('.page') || $('p-insights'));
+  const pageEl = page ? $(page) : ($(id).closest('.page') || $('p-data'));
   pages.style.scrollBehavior = 'auto'; pageEl.scrollIntoView(); pages.style.scrollBehavior = '';
   setTimeout(() => placeTip($(id)), 80);
 }
 function closeOpener() { $('opener').style.display = 'none'; try { localStorage.setItem('gl_tour_seen', '1'); } catch {} }
 function startTour() { closeOpener(); tourOn = true; stepIx = 0; showStep(); }
-function endTour() { tourOn = false; $('spot').style.display = 'none'; $('tip').style.display = 'none'; go('p-insights'); }
+function endTour() { tourOn = false; $('spot').style.display = 'none'; $('tip').style.display = 'none'; go('p-data'); }
 $('tipNext').onclick = () => { if (stepIx < STEPS.length - 1) { stepIx++; showStep(); } else endTour(); };
 $('tipSkip').onclick = endTour;
 document.addEventListener('keydown', (e) => { if (!tourOn) return; if (e.key === 'Escape') endTour(); if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); $('tipNext').click(); } });

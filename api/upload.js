@@ -41,7 +41,9 @@ export default async function handler(req, res) {
   try {
     const input = await extractWorkbook(req);
     if (input.error) return res.status(400).json({ ok: false, sent: 0, errors: [input.error] });
-    const out = await startCampaign(input.buffer);
+    // ?test=1 marks the upload as test data (it can then be hidden on the dashboard).
+    const test = /^(1|true|yes)$/i.test(String(req.query?.test ?? new URL(req.url || '/', 'http://x').searchParams.get('test') ?? ''));
+    const out = await startCampaign(input.buffer, { test });
     return res.status(out.ok ? 200 : 422).json({ ...out, email_delivery: configCheck().email_delivery });
   } catch (e) {
     return res.status(500).json({ ok: false, sent: 0, errors: [`Unexpected error: ${e.message}. Nothing further was sent.`] });
