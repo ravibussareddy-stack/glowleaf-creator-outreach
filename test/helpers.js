@@ -12,6 +12,9 @@ export function freshDataDir() {
   delete process.env.POSTGRES_URL;
   process.env.REMINDER_AFTER_MINUTES = '45';
   process.env.NO_RESPONSE_AFTER_MINUTES = '45';
+  process.env.REPLY_DELAY_MIN = '0'; // tests answer immediately
+  process.env.REPLY_DELAY_MAX = '0';
+  delete process.env.MAIL_SIGNER_NAME;
 }
 
 export function makeWorkbook(sheets) {

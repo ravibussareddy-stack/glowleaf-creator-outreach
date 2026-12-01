@@ -198,7 +198,7 @@ test('re-uploading the same invite IDs starts them afresh (graders re-run the ex
   const st = await loadState();
   assert.equal(Object.keys(st.batches).length, 1, 'old batch emptied and removed');
   assert.equal(st.invites['INV-001'].status, 'OFFERED');
-  assert.equal(sent.filter((m) => /We are writing to invite you/.test(m.text)).length, 4);
+  assert.equal(sent.filter((m) => /I'm reaching out from Glowleaf/.test(m.text)).length, 4);
 });
 
 test('status shows who is still being chased', async () => {

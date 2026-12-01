@@ -218,6 +218,29 @@ The engine checks each email just before sending and blocks any that fail. Text 
 
 The dashboard shows every variant's acceptance, the factor tables and plain-language insights. Every outcome is also written to the `feedback` log (`counter_outcome`, `playbook_improved`).
 
+## Natural replies
+
+Replies to a creator are written around what they actually said, so they read like a person and not a form letter (`lib/compose.js`). For example:
+
+> **Creator:** "I would like 28000 in fees"
+> **Reply:** "Thanks for letting us know. We're not able to do ₹28,000, but we can offer ₹15,500. If you're comfortable with that, just reply with a yes."
+
+**Gemini writes the words. It decides nothing.** The kind of reply and the exact fee come from the negotiation rules. Every draft is checked before it can be sent:
+- The exact fee appears, and the only other amounts allowed are the creator's own numbers and the research figure.
+- It follows the shared tone rule: polite, neutral, no promises, no hype, no exclamation marks.
+- It doesn't mention automation, budgets or rules.
+- It doesn't restate the posting date, repeat the creator's name, or use stock phrases like "a simple yes".
+- A reply that needs a yes asks for one.
+- A holding reply (exclusivity or ads) neither agrees nor refuses.
+
+If a draft fails, Gemini gets one retry with the problems listed. After that, or if Gemini is unavailable, the template is used. The templates were also rewritten to be short and conversational. Each email in the outbox log records whether Gemini or the template wrote it.
+
+**Other human touches:**
+- **Greeting:** "Hi <first name>".
+- **Sign-off:** the manager can put their own name on it with `MAIL_SIGNER_NAME`. The default is the team.
+- **Timing:** replies wait a few minutes (`REPLY_DELAY_MIN`/`MAX`, default 3–9, varying per message) instead of arriving within seconds.
+- **Turning it off:** `COMPOSE_WITH_AI=0` switches back to templates only.
+
 ## Email threads
 
 Every email a creator receives about an invitation uses the same subject, `[INV-xxx] Collaboration invitation: <campaign>`: the offer, reminder, counter-offers, confirmation and closing note.
