@@ -218,6 +218,33 @@ The engine checks each email just before sending and blocks any that fail. Text 
 
 The dashboard shows every variant's acceptance, the factor tables and plain-language insights. Every outcome is also written to the `feedback` log (`counter_outcome`, `playbook_improved`).
 
+## Email threads
+
+Every email a creator receives about an invitation uses the same subject, `[INV-xxx] Collaboration invitation: <campaign>`: the offer, reminder, counter-offers, confirmation and closing note.
+
+Each email also carries `In-Reply-To` and `References` headers pointing at the previous message, including the creator's own reply when it came from the inbox. So Gmail shows the whole negotiation as one conversation, for the creator and in the BCC copy. Manager emails (escalation, roster problem, summary) are separate threads on purpose.
+
+## Messy replies (typos, slang, Hinglish, vague)
+
+Both readers are built for how creators actually write:
+
+- **Keyword rules** (`normaliseReply` in `lib/classify.js`) handle:
+  - stretched letters ("yesss") and emoji (👍);
+  - slang ("lgtm", "kool", "okie dokie");
+  - Hinglish ("haan", "theek hai", "chalega", "nahi", "thoda badhao");
+  - negations ("not ok", "doesn't work");
+  - vague phrases ("will check n revert", "not sure tbh");
+  - typos of key words, within 1–2 letters ("acepted", "confrimed", "exclsuive");
+  - Indian amounts: `12k`, `12.5K`, `1.2L`, `1 lakh`, `₹12,000/-`, `Rs.12000`, `INR 15000`, `twelve thousand`, `1,20,000`.
+- **Gemini** gets the same guidance in its prompt.
+- **The disagreement score** compares meaning, not labels. "Yes at ₹13,500" and "I'd like ₹13,500" are the same request.
+
+**Test set:** `test/fixtures/messy-replies.js` holds 53 real-world-style replies.
+- `npm test` checks the keyword rules against all of them offline. It also checks that vague replies never commit money.
+- `node --env-file=.env.local scripts/eval-classifier.mjs` runs them through live Gemini and the combined reader, then checks what the negotiation would do.
+
+Latest run: rules 100%, Gemini 100%, combined 100%; the action was right for 53/53 replies, with 0 wrong.
+
 ## The AI parts
 
 - **Gemini** (`lib/classify.js`) labels each reply: `accept / counter / decline / question / unclear`, the fee named, the topic (exclusivity / ad reuse), opt-out, confidence. It only *labels*. Fixed rules decide what to do.

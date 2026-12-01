@@ -17,7 +17,8 @@ test('rule classifier basics', () => {
   assert.equal(ruleClassify('Sure, can you also run it as ads?').topic, 'ad_reuse');
   assert.equal(ruleClassify('Please stop emailing me').optout, true);
   assert.equal(ruleClassify('hmm let me think').intent, 'unclear');
-  assert.equal(ruleClassify('Yes, but the fee is too low').intent, 'unclear');
+  // wants more but names no figure -> 'counter' without an amount; the negotiation asks for the figure
+  assert.deepEqual([ruleClassify('Yes, but the fee is too low').intent, ruleClassify('Yes, but the fee is too low').amount], ['counter', null]);
 });
 
 const fakeGemini = (obj) => async () => ({
@@ -67,4 +68,12 @@ test('disagreement score components', () => {
   assert.equal(disagreementScore({ intent: 'accept', amount: null }, { intent: 'accept', amount: null, confidence: 0.9 }), 0);
   assert.equal(disagreementScore({ intent: 'counter', amount: 12000 }, { intent: 'counter', amount: 15000, confidence: 0.9 }), 0.5);
   assert.equal(disagreementScore({ intent: 'unclear', amount: null }, { intent: 'accept', amount: null, confidence: 0.4 }), 0.5);
+});
+
+test('disagreement compares meaning: "yes at 13500" equals "asks 13500" when we offered 10000', async () => {
+  const { disagreementScore } = await import('../lib/classify.js');
+  const rules = { intent: 'accept', amount: 13500 };
+  const gem = { intent: 'counter', amount: 13500, confidence: 0.95 };
+  assert.equal(disagreementScore(rules, gem, 10000), 0);
+  assert.equal(disagreementScore({ intent: 'accept', amount: null }, { intent: 'decline', amount: null, confidence: 0.9 }, 10000), 0.5);
 });

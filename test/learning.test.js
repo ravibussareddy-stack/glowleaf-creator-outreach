@@ -162,7 +162,7 @@ test('counter emails use playbook wording + research evidence, and outcomes feed
 
   await reply('INV-001', 'Could you do 13000?', mailer);
   const counter = sent.filter((m) => m.to === 'riya@example.com').at(-1);
-  assert.match(counter.subject, /^\[INV-001\] Revised offer/);
+  assert.equal(counter.subject, '[INV-001] Collaboration invitation: Glow Serum Launch');
   assert.match(counter.text, /₹11,000/);
   assert.match(counter.text, /For reference, published rates for skincare creators/);
   assert.doesNotMatch(counter.text, PROMISE);

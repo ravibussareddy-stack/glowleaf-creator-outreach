@@ -198,7 +198,7 @@ test('re-uploading the same invite IDs starts them afresh (graders re-run the ex
   const st = await loadState();
   assert.equal(Object.keys(st.batches).length, 1, 'old batch emptied and removed');
   assert.equal(st.invites['INV-001'].status, 'OFFERED');
-  assert.equal(sent.filter((m) => m.subject.includes('Collaboration invitation')).length, 4);
+  assert.equal(sent.filter((m) => /We are writing to invite you/.test(m.text)).length, 4);
 });
 
 test('status shows who is still being chased', async () => {
@@ -207,4 +207,20 @@ test('status shows who is still being chased', async () => {
   await reply('INV-001', 'yes!', mailer);
   const inv = (await getStatus())[0].invitations;
   assert.deepEqual(inv.map((i) => [i.invite_id, i.still_being_chased]), [['INV-001', false], ['INV-002', true]]);
+});
+
+test('all emails for one invitation stay in one Gmail thread', async () => {
+  const sent = [];
+  let n = 0;
+  const mailer = async (m) => { if (m.to === 'riya@example.com') sent.push(m); return { messageId: `<m${++n}@test>` }; };
+  await startCampaign(makeWorkbook({ Creators: CREATORS.slice(0, 1), Invitations: INVITES.slice(0, 1) }), { mailer });
+  await handleReply({ invite_id: 'INV-001', body: 'Could you do 13000?', message_id: '<creator1@mail>' }, { mailer, classifier: rules });
+  await handleReply({ invite_id: 'INV-001', body: 'Yes, works for me', message_id: '<creator2@mail>' }, { mailer, classifier: rules });
+  assert.equal(new Set(sent.map((m) => m.subject)).size, 1, 'same subject throughout');
+  assert.match(sent[0].subject, /^\[INV-001\] /);
+  assert.equal(sent[0].inReplyTo, undefined, 'the first email starts the thread');
+  assert.equal(sent[1].inReplyTo, '<creator1@mail>', 'counter answers the creator reply');
+  assert.deepEqual(sent[1].references, ['<m1@test>', '<creator1@mail>']);
+  assert.equal(sent[2].inReplyTo, '<creator2@mail>');
+  assert.deepEqual(sent[2].references, ['<m1@test>', '<creator1@mail>', '<m2@test>', '<creator2@mail>']);
 });

@@ -12,7 +12,7 @@ export default async function handler(req, res) {
   if (!invite_id) return res.status(400).json({ ok: false, error: 'No [INV-...] found in the subject.' });
   if (!String(body).trim()) return res.status(400).json({ ok: false, error: 'Empty reply body.' });
   try {
-    const out = await handleReply({ invite_id, from, body });
+    const out = await handleReply({ invite_id, from, body, message_id: req.body?.message_id });
     return res.status(out.ok ? 200 : 404).json(out);
   } catch (e) {
     return res.status(500).json({ ok: false, error: e.message });
