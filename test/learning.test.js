@@ -219,3 +219,39 @@ test('KPIs: rates, spend, savings vs max and premium over standard', () => {
   assert.equal(k.median_minutes_to_settle, 60);
   assert.equal(k.reminders_sent, 1);
 });
+
+test('KPIs: wins/losses, budget used, per-email funnel and disagreement', () => {
+  const t0 = '2026-12-01T10:00:00Z';
+  const k = computeKpis([
+    { status: 'CONFIRMED', confirmed_fee: 10000, standard_fee: 10000, max_fee: 14000, counter_rounds: 0, offer_sent_at: t0, disagreements: [0] },
+    { status: 'CONFIRMED', confirmed_fee: 12000, standard_fee: 10000, max_fee: 14000, counter_rounds: 1, offer_sent_at: t0, disagreements: [0, 0.5] },
+    { status: 'CONFIRMED', confirmed_fee: 13000, standard_fee: 10000, max_fee: 14000, counter_rounds: 3, offer_sent_at: t0 },
+    { status: 'DECLINED', standard_fee: 8000, max_fee: 9000, offer_sent_at: t0, disagreements: [1] },
+    { status: 'NO_RESPONSE', standard_fee: 9000, max_fee: 9000, offer_sent_at: t0 },
+    { status: 'ESCALATED', standard_fee: 9000, max_fee: 10000, offer_sent_at: t0 },
+    { status: 'NEGOTIATING', standard_fee: 9000, max_fee: 10000, offer_sent_at: t0 },
+  ]);
+  assert.equal(k.wins, 3);
+  assert.equal(k.losses, 2);
+  assert.equal(k.win_rate, 0.6);
+  assert.equal(k.total_budget, 80000);
+  assert.equal(k.budget_utilised, 0.438);
+  assert.deepEqual(k.funnel.converted.map((c) => c.n), [1, 1, 0, 1]);
+  assert.equal(k.funnel.reached, 7);
+  assert.equal(k.funnel.rejected, 2);
+  assert.equal(k.funnel.escalated, 1);
+  assert.equal(k.funnel.in_progress, 1);
+  assert.deepEqual(k.disagreement, { replies: 4, average: 0.375, uncertain_share: 0.5 });
+});
+
+test('API cost estimate from tracked Gemini usage', async () => {
+  const { trackGemini, flushUsage, usageCost } = await import('../lib/usage.js');
+  const st = {};
+  trackGemini('classify', { promptTokenCount: 1_000_000, candidatesTokenCount: 100_000 });
+  trackGemini('market_research', { promptTokenCount: 0, candidatesTokenCount: 0 }, { grounded: true });
+  flushUsage(st);
+  const c = usageCost(st.usage, { GEMINI_PRICE_INPUT_PER_M: '0.3', GEMINI_PRICE_OUTPUT_PER_M: '2.5', GEMINI_PRICE_GROUNDED_PER_K: '35', USD_INR: '85' });
+  assert.equal(c.calls, 2);
+  assert.equal(c.usd, 0.59); // 0.30 + 0.25 + 0.035
+  assert.equal(c.inr, 50);
+});

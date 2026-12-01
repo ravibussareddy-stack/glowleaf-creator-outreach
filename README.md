@@ -6,14 +6,24 @@ MESA Term 2 mid-term build — Glowleaf Skincare.
 
 **Live app:** https://glowleaf-creator-outreach-15gi.vercel.app (no login)
 
-The page is a live dashboard. It shows:
-- **KPIs:** confirmation rate, response rate, committed spend, saved against the approved max, premium over standard fees, fee against the research benchmark, counters to close, escalations, and median time to settle.
-- **Where every invitation stands.**
-- **The negotiation learning loop:** which wording gets accepted, and which factors matter.
-- **The research behind the numbers:** roster rates, plus market rates from the web with their sources.
-- **Every invitation:** its asks, benchmark, market range and the wording last used.
+The page is a five-page dashboard with no page scrolling. Move between pages with the left navigator (a bottom bar on phones), by scrolling (each page snaps into place), or with keys 1–5:
 
-It refreshes every 30 seconds.
+1. **Key insights:**
+   - KPIs: cost (agreed fees), influencers onboarded, win rate, wins and losses, budget utilised, savings against the max, the disagreement score between the two AI readers, and the estimated Gemini API cost.
+   - The outreach funnel: creators reached, then how many said yes to the offer, counter 1, counter 2 or the final counter, followed by rejected, escalated and still in progress.
+   - What needs attention.
+2. **Escalations:** every request outside the brief, with its topic, current offer and asks, and a reply link.
+3. **Collaborators:** everyone who agreed, with their final fee, scope, posting date, saving against the max, and the email they said yes to.
+4. **Learning:** what predicts a deal, wording that works, rates and API usage.
+5. **Upload & data:** upload a roster, add conversation history, and see every invitation.
+
+**Tour:** first-time visitors get a welcome screen and a 9-step guided tour. The **Tour** button replays it.
+
+**Fast loading:**
+- The browser shows its last copy instantly, then refreshes.
+- `/api/status` is cached for 10 seconds per server instance and 15 seconds at Vercel's edge, with stale-while-revalidate. Add `?fresh=1` to bypass the cache; the page does this after an upload or import.
+
+**API cost** is an estimate from the token counts Gemini reports. Set the prices with `GEMINI_PRICE_INPUT_PER_M`, `GEMINI_PRICE_OUTPUT_PER_M`, `GEMINI_PRICE_GROUNDED_PER_K` and `USD_INR`, and check them against your Google AI Studio billing.
 
 ## For testers and automated tests
 
