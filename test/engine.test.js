@@ -58,20 +58,18 @@ test('upload returns research and stores a benchmark per invitation', async () =
   assert.equal(s.research.benchmark_fee, 9000); // Skincare: 18000 / 3.2 units * 1.6 units
 });
 
-test('full campaign: confirmed after 3 counters, declined, no response, escalated -> one summary', async () => {
+test('full campaign: confirmed on a repeated ask, declined, no response, escalated -> one summary', async () => {
   const { sent, mailer } = recorder();
   const r = await startCampaign(makeWorkbook({ Creators: CREATORS, Invitations: INVITES }), { mailer });
   assert.equal(r.ok, true);
   assert.equal(r.sent, 4);
 
-  // INV-001 keeps asking 12000 (within max 14000): 3 counters, then we agree, then yes.
+  // INV-001 asks 12000 (within max 14000): one counter; asks 12000 again -> confirmed at 12000.
   await reply('INV-001', 'Could you do 12000 instead?', mailer, 'Riya <riya@example.com>');
+  assert.equal((await state('INV-001')).offered_fee, 10500);
   await reply('INV-001', 'I would still need 12000', mailer, 'riya@example.com');
-  await reply('INV-001', '12000 please', mailer);
-  assert.equal((await state('INV-001')).counter_rounds, 3);
-  await reply('INV-001', 'My rate is 12000', mailer);
-  assert.equal((await state('INV-001')).offered_fee, 12000);
-  await reply('INV-001', 'Yes, works for me', mailer);
+  assert.equal((await state('INV-001')).status, 'CONFIRMED');
+  assert.ok(sent.some((m) => m.to === 'riya@example.com' && /Agreed fee: ₹12,000/.test(m.text)));
 
   await reply('INV-002', 'Not interested, thanks', mailer);
 
@@ -109,7 +107,7 @@ test('full campaign: confirmed after 3 counters, declined, no response, escalate
 test('over max: 3 counters (last is max), then polite no; never offers above max', async () => {
   const { sent, mailer } = recorder();
   await startCampaign(makeWorkbook({ Creators: CREATORS.slice(0, 1), Invitations: INVITES.slice(0, 1) }), { mailer });
-  for (const body of ['I want 20000, I have 200k followers', 'Still 20000', 'I need 20000']) await reply('INV-001', body, mailer);
+  for (const body of ['I want 20000, I have 200k followers', 'Still 22000', 'I need 21000']) await reply('INV-001', body, mailer);
   assert.equal((await state('INV-001')).offered_fee, 14000);
   await reply('INV-001', 'I still want 18000', mailer);
   assert.equal((await state('INV-001')).status, 'DECLINED');

@@ -9,7 +9,7 @@ const S = {
   research: { benchmark_fee: 9000 },
 };
 const C = (o) => ({ intent: 'unclear', amount: null, topic: null, optout: false, uncertain: false, ...o });
-const KEYS = ['offered_fee', 'counter_rounds', 'creator_ask', 'final_agreed', 'clarify_count', 'status'];
+const KEYS = ['asks', 'offered_fee', 'counter_rounds', 'creator_ask', 'final_agreed', 'clarify_count', 'status'];
 function step(s, c) {
   const d = decide(s, c);
   const next = { ...s };
@@ -31,23 +31,55 @@ test('ladder: research floor to cap in three steps', () => {
   assert.deepEqual(counterLadder({ standard: 10000, benchmark: 9000, ask: 20000, max: 14000 }), [11000, 12000, 14000]);
 });
 
-test('ask within max: 3 counters, then agree to the ask, then confirm on yes', () => {
+test('ask within max, changing each time: 3 counters, then agree to the ask, then confirm on yes', () => {
   let s = S, d;
   const offers = [];
-  for (let i = 0; i < 3; i++) {
-    [s, d] = step(s, C({ intent: 'counter', amount: 12000 }));
+  for (const ask of [13500, 13000, 12800]) {
+    [s, d] = step(s, C({ intent: 'counter', amount: ask }));
     assert.equal(d.status, 'NEGOTIATING');
     assert.equal(d.send, 'counter');
     offers.push(d.offered_fee);
   }
-  assert.deepEqual(offers, [10500, 11000, 11500]);
-  [s, d] = step(s, C({ intent: 'counter', amount: 12000 }));
+  assert.deepEqual(offers, [11000, 11500, 12000]);
+  [s, d] = step(s, C({ intent: 'counter', amount: 12600 }));
   assert.equal(d.send, 'agree_ask');
-  assert.equal(d.offered_fee, 12000);
+  assert.equal(d.offered_fee, 12600);
   assert.equal(d.status, 'NEGOTIATING', 'still needs an explicit yes');
   [s, d] = step(s, C({ intent: 'accept' }));
   assert.equal(d.status, 'CONFIRMED');
+  assert.equal(d.fee, 12600);
+});
+
+test('same fee named twice within the max: confirm it, no more counters', () => {
+  let s = S, d;
+  [s, d] = step(s, C({ intent: 'counter', amount: 12000 }));
+  assert.equal(d.send, 'counter');
+  assert.equal(d.offered_fee, 10500);
+  [s, d] = step(s, C({ intent: 'counter', amount: 12000 }));
+  assert.equal(d.status, 'CONFIRMED');
   assert.equal(d.fee, 12000);
+  assert.equal(d.send, 'confirm');
+  assert.equal(d.counter_rounds, 1, 'stopped stretching after one counter');
+});
+
+test('same fee twice is also confirmed when it is not consecutive', () => {
+  let s = S, d;
+  [s, d] = step({ ...S, asks: [] }, C({ intent: 'counter', amount: 13000 }));
+  s.asks = d.asks;
+  [s, d] = step(s, C({ intent: 'counter', amount: 12500 }));
+  s.asks = d.asks;
+  [s, d] = step(s, C({ intent: 'counter', amount: 13000 }));
+  assert.equal(d.status, 'CONFIRMED');
+  assert.equal(d.fee, 13000);
+});
+
+test('same fee twice ABOVE the max is not confirmed', () => {
+  let s = S, d;
+  [s, d] = step(s, C({ intent: 'counter', amount: 20000 }));
+  s.asks = d.asks;
+  [s, d] = step(s, C({ intent: 'counter', amount: 20000 }));
+  assert.equal(d.status, 'NEGOTIATING');
+  assert.ok(d.offered_fee <= 14000);
 });
 
 test('"yes, for 12000" when we offered 10000 is an ask, not a confirmation', () => {

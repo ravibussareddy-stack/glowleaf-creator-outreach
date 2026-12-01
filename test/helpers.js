@@ -7,7 +7,7 @@ export function freshDataDir() {
   process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'glowleaf-test-'));
   delete process.env.GMAIL_USER;
   delete process.env.GMAIL_APP_PASSWORD;
-  delete process.env.GEMINI_API_KEY;
+  for (const k of Object.keys(process.env)) if (/^GEMINI_API_KEY\d*$/.test(k)) delete process.env[k];
   delete process.env.DATABASE_URL; // unit tests always use local files, never a real database
   delete process.env.POSTGRES_URL;
   process.env.REMINDER_AFTER_MINUTES = '45';

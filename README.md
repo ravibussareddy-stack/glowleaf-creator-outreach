@@ -6,6 +6,15 @@ MESA Term 2 mid-term build — Glowleaf Skincare.
 
 **Live app:** https://glowleaf-creator-outreach-15gi.vercel.app (no login)
 
+The page is a live dashboard. It shows:
+- **KPIs:** confirmation rate, response rate, committed spend, saved against the approved max, premium over standard fees, fee against the research benchmark, counters to close, escalations, and median time to settle.
+- **Where every invitation stands.**
+- **The negotiation learning loop:** which wording gets accepted, and which factors matter.
+- **The research behind the numbers:** roster rates, plus market rates from the web with their sources.
+- **Every invitation:** its asks, benchmark, market range and the wording last used.
+
+It refreshes every 30 seconds.
+
 ## For testers and automated tests
 
 Upload the roster `.xlsx` (sheets `Creators` and `Invitations`, columns exactly as in the template). Any of these request formats works:
@@ -94,6 +103,7 @@ CONFIRMED  NEGOTIATING     CLARIFYING     ESCALATED       DECLINED
 | Missing sheet, unknown creator, creator with no email, invite with no manager email → tell manager, send nothing | `lib/workbook.js`, `lib/engine.js#startCampaign` |
 | Offer the standard fee | `startCampaign` |
 | Creator asks for more → up to **3 counter-offers** anchored on roster research, stepping toward their ask | `lib/research.js`, `lib/negotiate.js#counterLadder` |
+| Creator names the **same fee twice** and it is within the max → confirm at that fee straight away (no more stretching) | `lib/negotiate.js` (`asks` history) |
 | After 3 counters with no yes: ask ≤ max → agree to the ask (creator still confirms with a yes); ask > max → polite no | `lib/negotiate.js` |
 | Never above max; for an over-max ask the 3rd counter **is** the max | `counterLadder` + hard `min(offer, max)` guard |
 | Emails polite, neutral, no promises | `lib/templates.js` (a test checks for promise wording) |
@@ -119,9 +129,40 @@ When a creator asks for more than the current offer, the system makes up to 3 co
 - The steps sit at 0, 50% and 75% of the way from floor to cap. If the creator's standard fee is already at or above the benchmark, the first step is 25% instead of 0, so the system concedes slowly.
 - If the ask is above the max, the 3rd counter is the max.
 - If the creator says yes at any point, the deal is confirmed at that offer.
+- If the creator names the same fee a second time and it is within the max, the deal is confirmed at that fee immediately. The asks don't have to be consecutive.
 - After 3 counters with no yes: if the ask is within the max, the system agrees to it and the creator confirms with a yes. If the ask is above the max, the creator gets a polite no.
 
-Example (standard ₹10,000, max ₹14,000, creator keeps asking ₹12,000): ₹10,500 → ₹11,000 → ₹11,500 → agree ₹12,000 → creator says yes → `CONFIRMED | 12000`.
+Examples (standard ₹10,000, max ₹14,000):
+- Creator asks ₹12,000 → counter ₹10,500 → creator asks ₹12,000 again → `CONFIRMED | 12000`.
+- Creator asks ₹13,500 → ₹11,000; asks ₹13,000 → ₹11,500; asks ₹12,800 → ₹12,000; asks ₹12,600 → agree ₹12,600 → creator says yes → `CONFIRMED | 12600`.
+
+### Market research from the web (supports the numbers)
+
+Every `/api/tick` also checks market rates for the niches being negotiated (`lib/market.js`):
+- **Gemini with Google Search** finds published Indian creator rate cards: fee ranges per reel, story and post, with the web sources used. Answers without sources or with impossible numbers are thrown away. Results are cached per niche for 7 days.
+- **It never sets a fee.** The fee ladder and the approved max do that.
+- **Counter-offer emails** add one factual sentence of evidence, and only when our offer meets the figure quoted. The figure is the market midpoint, or the campaign's own roster benchmark. It never quotes a number that argues for a higher ask.
+- **Escalation emails and the dashboard** show the market range next to the roster benchmark, so the manager can see when the roster sits below the market.
+
+## Negotiation learning loop
+
+`lib/playbook.js` learns which **wording** of a counter-offer gets accepted. It never changes the fee.
+
+1. Each counter-offer uses one phrase variant. Four are built in: `direct`, `appreciation`, `research` and `scope`. The situation is recorded with it: round, gap to the creator's ask, offer against the benchmark, niche, and whether research evidence was quoted.
+2. The creator's next move is the outcome: **accepted**, countered again, lost (declined or escalated), or no reply.
+3. **Thompson sampling** picks the variant. Each variant has a Beta(1 + accepted, 1 + not accepted) belief, so variants that work are used more while new ones still get tried.
+4. **Improvement step:** after every 6 resolved counters, at most every 12 hours (or now with `/api/tick?improve=1`), the loop:
+   - retires variants that are clearly worse than the best one, after at least 8 outcomes each, keeping at least 2 active;
+   - sends the factor analysis to **Gemini** and asks for 2 new phrasings that build on what worked.
+5. Every new phrase must pass `checkPhrase()` before it is ever sent:
+   - it starts with "Thank you" and contains `{fee}` once;
+   - it has no numbers, no currency symbols and no exclamation marks;
+   - it makes no promises ("will", "future", "guarantee"…) and mentions no exclusivity, ads or urgency;
+   - it is 30–260 characters long.
+
+   Rejected phrases are logged.
+
+The dashboard shows every variant's acceptance, the factor tables and plain-language insights. Every outcome is also written to the `feedback` log (`counter_outcome`, `playbook_improved`).
 
 ## The AI parts
 
@@ -134,7 +175,7 @@ Example (standard ₹10,000, max ₹14,000, creator keeps asking ₹12,000): ₹
 1. Import this repo in Vercel (framework preset: **Other**).
 2. **Storage: Neon Postgres.** Set `DATABASE_URL` to the Neon connection string (the pooled one, ending in `sslmode=require`). Tables are created automatically on first use. **Required:** uploads are refused on Vercel without it, because function instances don't share `/tmp`. To check the database end to end without sending email, run `node --env-file=.env.local scripts/selftest-db.mjs`; it uses a separate `selftest` namespace.
 3. Environment variables (see `.env.example`):
-   `GMAIL_USER`, `GMAIL_APP_PASSWORD` (Google Account → Security → App passwords), `GEMINI_API_KEY` (or several: `GEMINI_API_KEY1`, `GEMINI_API_KEY2`, …; each is tried in turn if one fails or hits a rate limit), `GEMINI_MODEL` (optional), `REPLY_WEBHOOK_SECRET`, `CRON_SECRET`.
+   `GMAIL_USER`, `GMAIL_APP_PASSWORD` (Google Account → Security → App passwords), `GEMINI_API_KEY` (or several: `GEMINI_API_KEY1`, `GEMINI_API_KEY2`, …; each is tried in turn if one fails or hits a rate limit), `GEMINI_MODEL` (optional, default `gemini-3.8-flash`), `REPLY_WEBHOOK_SECRET`, `CRON_SECRET`.
 4. Deploy, then open `https://<app>.vercel.app` and upload the roster (no password).
 5. **Replies:** nothing to install. Every `/api/tick` reads the Gmail inbox over IMAP with the same `GMAIL_USER` + `GMAIL_APP_PASSWORD` (`lib/inbox.js`). It handles replies whose subject carries `[INV-…]` and only takes them from that invitation's creator. Each message is handled once, and the mailbox is never changed. Replies are therefore picked up within about 15 minutes.
 6. **Reminders:** create a job on **cron-job.org** that calls `GET https://<app>.vercel.app/api/tick` **every 15 minutes**, with the header `Authorization: Bearer <CRON_SECRET>`. A test run should return `{"ok":true,…}`; a `401` means the header doesn't match. The daily Vercel cron in `vercel.json` is only a backup, because Hobby allows one run per day. Don't make the cron-job.org schedule daily: the 45-minute reminder and no-response steps, and the summary, only move forward when the tick runs.
@@ -145,8 +186,8 @@ Example (standard ₹10,000, max ₹14,000, creator keeps asking ₹12,000): ₹
 |---|---|---|
 | `POST /api/upload` | none | `{ "file_base64": "…" }` |
 | `POST /api/reply` | `x-webhook-secret` | `{ "subject": "Re: [INV-001] …", "from": "…", "body": "…" }`. Optional: replies are read from Gmail automatically; use this for manual testing or another inbound source. |
-| `GET /api/tick` | `Authorization: Bearer <CRON_SECRET>` | — |
-| `GET /api/status` | none | — (who is settled, who is still being chased) |
+| `GET /api/tick` | `Authorization: Bearer <CRON_SECRET>` | Optional `?improve=1` runs a learning step now |
+| `GET /api/status` | none | Returns `{ kpis, batches, playbook, market }`: everything the dashboard shows |
 
 ## Local
 
@@ -159,7 +200,9 @@ With no Gmail credentials, emails are not sent. They are written to `data/outbox
 
 ## Known limits
 
-- State is a single JSON document. Two replies processed at the same instant could overwrite each other. That is fine at Glowleaf's volume (about 15 creators per campaign); move to per-invite keys or Postgres if volume grows.
+- Each invitation is its own database row. The playbook and market research are shared rows, so two ticks running at the same instant could drop one learning outcome. That doesn't matter at Glowleaf's volume.
+- The learning loop needs volume. With about 15 creators per campaign it takes a few campaigns before acceptance differences between wordings are meaningful. Until then, the variants are explored evenly.
+- Market research depends on what the web publishes. Ranges are wide and usually aimed at larger creators, which is why they are evidence only.
 - Escalated invitations are closed in the system; the manager replies to the creator herself.
 - Without any Gemini key (or if every key fails), replies are labelled by keyword rules only. That is weaker on free-form text, but the money rules still hold.
 - If an opening offer can't be sent, it is retried on the next two ticks. If all 3 attempts fail, the invitation is escalated to the manager, so the summary isn't blocked.
