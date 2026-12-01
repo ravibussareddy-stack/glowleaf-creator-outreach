@@ -10,12 +10,19 @@ The page is a five-page dashboard with no page scrolling. Move between pages wit
 
 0. **Upload & data** (first page): upload a roster, download a sample roster, add conversation history, and see every invitation.
 1. **Key insights:**
-   - KPIs: cost (agreed fees), influencers onboarded, win rate, wins and losses, budget utilised, savings against the max, the disagreement score between the two AI readers, and the estimated Gemini API cost.
+   - KPIs: **cost** (API and processing: Gemini calls plus any fixed hosting), **spend on creators** (agreed fees), **master budget** (click to set), influencers onboarded, win rate, wins and losses, savings against the max, and the disagreement score between the two AI readers. Hover any tile for its definition.
    - The outreach funnel: creators reached, then how many said yes to the offer, counter 1, counter 2 or the final counter, followed by rejected, escalated and still in progress.
    - What needs attention.
 2. **Escalations:** every request outside the brief, with its topic, current offer and asks, and a reply link.
 3. **Collaborators:** everyone who agreed, with their final fee, scope, posting date, saving against the max, and the email they said yes to.
 4. **Learning:** what predicts a deal, wording that works, rates and API usage.
+
+**Master budget:** a ceiling on total agreed creator fees. Set it by clicking its tile, or with `POST /api/settings {"master_budget": 500000}` (`null` removes it). When the next deal would pass the budget, the system stops:
+- No counter-offer, agreement or confirmation is sent. The invitation is escalated to the manager with the numbers, and the creator gets a neutral holding reply.
+- Uploads are refused and no offers go out.
+- Reminders pause, but invitations still move to NO_RESPONSE on schedule.
+
+Real and test uploads are budgeted separately, and demo data doesn't count toward either.
 
 **Test data:**
 - Uploads can be marked as test data with the **Test upload** box, or `POST /api/upload?test=1`. Rosters where every address is `@example.com`, `@….test` or similar are marked automatically.

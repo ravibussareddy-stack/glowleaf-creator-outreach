@@ -84,7 +84,7 @@ test('escalated and no-reply invitations are not counted as outcomes', () => {
 
 // ---------- tone ----------
 const S = { invite_id: 'INV-001', name: 'Riya Kapoor', email: 'r@example.com', campaign: 'Glow Serum Launch', deliverables: '1 Reel and 2 Stories', post_deadline: '2026-12-15', niche: 'Skincare' };
-const KINDS = ['offer', 'reminder', 'confirm', 'counter', 'counter_final', 'agree_ask', 'restate', 'clarify', 'closed', 'polite_no', 'thanks_decline', 'holding'];
+const KINDS = ['budget_hold', 'offer', 'reminder', 'confirm', 'counter', 'counter_final', 'agree_ask', 'restate', 'clarify', 'closed', 'polite_no', 'thanks_decline', 'holding'];
 
 test('every creator email is polite, neutral and makes no promises', () => {
   for (const kind of KINDS) {

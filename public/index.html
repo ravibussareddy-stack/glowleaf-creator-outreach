@@ -83,6 +83,12 @@
   .kpi .k { font-size:12px; font-weight:600; opacity:.75; }
   .kpi .v { font-size:clamp(22px, 2.4vw, 30px); font-weight:800; letter-spacing:-.03em; line-height:1.1; margin-top:6px; }
   .kpi .d { font-size:12px; opacity:.75; margin-top:auto; padding-top:6px; }
+  .kpi .k { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+  .info { width:15px; height:15px; border-radius:50%; border:1px solid currentColor; font-size:10px; font-weight:700; display:inline-grid; place-items:center; opacity:.45; font-style:normal; flex:none; }
+  .kpi:hover .info { opacity:.9; }
+  .kpibtn { font:inherit; color:inherit; text-align:left; cursor:pointer; }
+  .kpibtn:hover { box-shadow:inset 0 1px 0 var(--glass-hi), 0 0 0 2px var(--sun-ink), var(--glass-shadow); }
+  .unit { font-size:.5em; font-weight:600; opacity:.6; letter-spacing:0; }
   .mini { height:7px; border-radius:999px; background:rgba(255,255,255,.55); overflow:hidden; display:flex; gap:2px; margin-top:8px; }
   .mini i { display:block; height:100%; border-radius:999px; }
   .row2 { display:grid; grid-template-columns:1.35fr 1fr; gap:14px; }
@@ -248,8 +254,8 @@
     <div class="ph"><div><h1>Key insights</h1><p id="insSub">All uploads</p></div></div>
     <div class="scene sun kpiwrap" id="t-kpis"><i class="blob a"></i><i class="blob b"></i><i class="blob c"></i><div class="kpis" id="kpis"></div></div>
     <div class="row2 fill">
-      <div class="card" id="t-funnel"><h2>Outreach funnel <small id="funSub"></small></h2><div class="fun scroll" id="funnel"></div></div>
-      <div class="card" id="t-ins"><h2>What needs attention</h2><div class="ins scroll" id="ins"></div></div>
+      <div class="card" id="t-funnel" data-tip=""><h2>Outreach funnel <small id="funSub"></small></h2><div class="fun scroll" id="funnel"></div></div>
+      <div class="card" id="t-ins" data-tip=""><h2>What needs attention</h2><div class="ins scroll" id="ins"></div></div>
     </div>
   </section>
 
@@ -269,7 +275,7 @@
     <div class="three fill">
       <div class="card" id="t-signals"><h2>What predicts a deal <small id="sigSub"></small></h2><div class="scroll" id="signals"></div></div>
       <div class="card" id="t-loop"><h2>Wording that works</h2><div class="scroll" id="loop"></div></div>
-      <div class="card" id="t-rates"><h2>Rates &amp; API usage</h2><div class="scroll" id="research"></div></div>
+      <div class="card" id="t-rates"><h2>Rates &amp; cost</h2><div class="scroll" id="research"></div></div>
     </div>
   </section>
 
@@ -309,23 +315,54 @@ const ICON = {
 };
 const allInvites = (j) => j.batches.flatMap((b) => b.invitations);
 
+// Hover definitions for every tile and panel.
+const DEF = {
+  'kpi-cost': 'What running the system costs: Gemini AI calls (reading replies, writing replies, research, new wording) estimated from token counts, plus any fixed hosting set in INFRA_MONTHLY_INR. Gmail, Vercel and Neon are free at this volume.',
+  'kpi-spend': 'Total creator fees agreed so far (confirmed deals only).',
+  'kpi-budget': 'A ceiling on total agreed creator fees. When the next deal would pass it, the system stops confirming, countering and sending new offers, and escalates to you instead. Click to change.',
+  'kpi-onb': 'Creators who said yes: invitations that ended CONFIRMED.',
+  'kpi-win': 'Deals won ÷ (won + lost). Lost = declined or no reply. Escalated and open invitations are not counted.',
+  'kpi-wl': 'Confirmed deals vs. invitations that were declined or never replied.',
+  'kpi-save': "Sum of (creator's approved max − agreed fee) across confirmed deals: what negotiation kept in hand.",
+  'kpi-dis': 'Average disagreement between the two readers of each reply (Gemini and keyword rules): 0 = they agreed, 0.5+ = they differed, so the system asked the creator to clarify instead of acting on money.',
+  't-funnel': 'Of the creators we reached, how many said yes at each of our emails: the opening offer, then counter-offers 1, 2 and the final one. Below: rejected, escalated and still open.',
+  't-ins': 'The few things worth acting on now, most urgent first.',
+};
+
+function openBudget(j) {
+  const cur = j.budget?.master_budget;
+  const v = prompt(`Master budget in rupees (total agreed creator fees).\nLeave empty to remove it.${cur ? `\nCurrent: ₹${cur.toLocaleString('en-IN')}` : ''}`, cur ?? '');
+  if (v === null) return;
+  const clean = String(v).replace(/[₹,\s]/g, '');
+  const body = clean === '' ? { master_budget: null } : { master_budget: Number(clean.replace(/k$/i, '000').replace(/l$/i, '00000')) };
+  fetch('/api/settings', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    .then((r) => r.json()).then((r) => { if (!r.ok) alert((r.errors || []).join(' ')); load(true); });
+}
+
 // ---------------- page 1: key insights ----------------
 function renderInsights(j) {
   const k = j.kpis, api = j.api_cost || {};
-  const tile = (id, label, value, detail, extra = '') => `<div class="glass kpi" id="${id}"><div class="k">${label}</div><div class="v num">${value}</div>${extra}<div class="d">${detail}</div></div>`;
+  const tile = (id, label, value, detail, extra = '') => `<div class="glass kpi" id="${id}" data-tip="${esc(DEF[id] || '')}"><div class="k">${label}<span class="info">i</span></div><div class="v num">${value}</div>${extra}<div class="d">${detail}</div></div>`;
   const wl = k.wins + k.losses;
+  const B = j.budget || {}, mb = B.master_budget, rb = B.real || {};
+  const budgetTile = `<button class="glass kpi kpibtn" id="kpi-budget" data-tip="${esc(DEF['kpi-budget'])}">
+      <div class="k">Master budget<span class="info">i</span></div>
+      <div class="v num">${mb ? inrK(rb.remaining) + '<span class="unit"> left</span>' : 'Not set'}</div>
+      ${mb ? `<div class="mini"><i style="width:${Math.min(100, (rb.used || 0) * 100)}%;background:${rb.reached ? 'var(--s-declined)' : 'var(--sun-ink)'};opacity:.75"></i></div>` : ''}
+      <div class="d">${mb ? `${inrK(rb.committed)} of ${inrK(mb)} · ${rb.reached ? '<b>new deals paused</b>' : 'accepting deals'}` : 'Click to set a ceiling on agreed fees'}</div>
+    </button>`;
   $('kpis').innerHTML = [
-    tile('kpi-cost', 'Cost (agreed fees)', inrK(k.committed_spend), `${k.wins} deal${k.wins === 1 ? '' : 's'} · avg ${k.wins ? inrK(k.committed_spend / k.wins) : '–'}`),
+    tile('kpi-cost', 'Cost (API &amp; processing)', inr(api.total_inr ?? api.inr ?? 0), `$${(api.usd ?? 0).toFixed(2)} AI · ${api.calls ?? 0} AI calls · ${api.emails ?? 0} emails`),
+    tile('kpi-spend', 'Spend on creators', inrK(k.committed_spend), `${k.wins} deal${k.wins === 1 ? '' : 's'} · avg ${k.wins ? inrK(k.committed_spend / k.wins) : '–'}`),
+    budgetTile,
     tile('kpi-onb', 'Influencers onboarded', k.onboarded, `of ${k.invitations} invited · ${k.still_chasing} in progress`),
     tile('kpi-win', 'Win rate', pct(k.win_rate), `${k.wins} won · ${k.losses} lost`,
       wl ? `<div class="mini"><i style="flex:${k.wins};background:var(--s-confirmed)"></i><i style="flex:${k.losses};background:var(--s-declined)"></i></div>` : ''),
     tile('kpi-wl', 'Wins / losses', `${k.wins}<span style="opacity:.45"> / </span>${k.losses}`, `${k.escalations} escalated · ${k.funnel.in_progress} open`),
-    tile('kpi-budget', 'Budget utilised', pct(k.budget_utilised), `${inrK(k.committed_spend)} of ${inrK(k.total_budget)} approved`,
-      `<div class="mini"><i style="width:${Math.min(100, (k.budget_utilised || 0) * 100)}%;background:var(--sun-ink);opacity:.7"></i></div>`),
-    tile('kpi-save', 'Savings vs max', inrK(k.savings_vs_max), k.wins ? `${pct(k.budget_used == null ? null : 1 - k.budget_used)} under the max on deals` : 'no deals yet'),
+    tile('kpi-save', 'Savings vs max', inrK(k.savings_vs_max), k.wins ? `${pct(k.budget_used == null ? null : 1 - k.budget_used)} under the creators' max` : 'no deals yet'),
     tile('kpi-dis', 'Disagreement score', k.disagreement.average == null ? '–' : k.disagreement.average.toFixed(2), k.disagreement.replies ? `${pct(k.disagreement.uncertain_share)} of ${k.disagreement.replies} replies needed a check` : 'no replies read yet'),
-    tile('kpi-api', 'API cost (est.)', inr(api.inr ?? 0), `$${(api.usd ?? 0).toFixed(2)} · ${api.calls ?? 0} Gemini calls`),
   ].join('');
+  $('kpi-budget').onclick = () => openBudget(j);
   $('insSub').textContent = `${hideTest ? 'Test data hidden · ' : ''}${j.batches.length} upload${j.batches.length === 1 ? '' : 's'} · ${k.invitations} invitations · data from ${new Date(j.generated_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
 
   // Funnel: how many we reached, and on which of our emails they said yes.
@@ -342,6 +379,8 @@ function renderInsights(j) {
 
   // A few short, specific statements, most urgent first.
   const out = [];
+  if (rb.reached) out.push(['alert', 'Master budget reached', `${inrK(rb.committed)} of ${inrK(mb)} agreed · new deals paused`]);
+  else if (mb && rb.used >= 0.9) out.push(['coin', 'Budget nearly used', `${inrK(rb.remaining)} left of ${inrK(mb)}`]);
   const escd = allInvites(j).filter((i) => i.status === 'ESCALATED');
   if (escd.length) out.push(['alert', 'Needs you', `${escd.length} escalation${escd.length > 1 ? 's' : ''} waiting · ${escd.slice(0, 3).map((i) => i.invite_id).join(', ')}`]);
   const best = f.converted.reduce((a, b) => (b.n > a.n ? b : a), f.converted[0]);
@@ -415,12 +454,19 @@ function renderLearning(j) {
   const mid = (key) => { const xs = live.filter((m) => m[key]).map((m) => (m[key].low + m[key].high) / 2); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; };
   const cell = (label, v, key) => `<div class="glass rate"><div class="k">${label}</div><div class="v num">${inrK(v)}</div><div class="m">${mid(key) ? 'web ' + inrK(mid(key)) : 'web pending'}</div></div>`;
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
-  const sources = [...new Map(live.flatMap((m) => m.sources || []).map((s) => [host(s.uri), s])).values()];
+  // Grounding links go through Google's redirect host; show the real site (from the title) instead.
+  const siteName = (s) => { const h = host(s.uri); return /vertexaisearch|google\./.test(h) ? (s.site || s.title || 'source').replace(/^www\./, '') : h; };
+  const sources = [...new Map(live.flatMap((m) => m.sources || []).map((s) => [siteName(s), s])).values()];
   const api = j.api_cost || {};
   $('research').innerHTML = (r ? `<div class="softscene"><div class="rates">${cell('Reel', r.per_reel, 'per_reel')}${cell('Post', r.per_post, 'per_post')}${cell('Story', r.per_story, 'per_story')}</div></div>
-    <p class="small" style="margin-top:10px">Roster average per format, web midpoint below. Evidence only.${sources.length ? ` ${sources.slice(0, 2).map((s) => `<a href="${esc(s.uri)}" target="_blank" rel="noopener noreferrer">${esc(host(s.uri))}</a>`).join(' · ')}` : ''}</p>` : '<p class="small">Upload a roster to see rates.</p>')
-    + `<h2 style="margin-top:12px">API usage <small>${inr(api.inr ?? 0)} · est.</small></h2>${(api.by_kind || []).map((x) => `<div class="vrow" style="grid-template-columns:1fr auto auto"><span class="name">${esc(x.kind.replace('_', ' '))}</span><span class="num sub">${x.calls} calls</span><span class="num" style="font-weight:700">$${x.usd.toFixed(3)}</span></div>`).join('') || '<p class="small">No Gemini calls recorded yet.</p>'}`;
+    <p class="small" style="margin-top:10px">Roster average per format, web midpoint below. Evidence only.${sources.length ? ` ${sources.slice(0, 3).map((s) => `<a href="${esc(s.uri)}" target="_blank" rel="noopener noreferrer" data-tip="${esc(s.title)}">${esc(siteName(s))}</a>`).join(' · ')}` : ''}</p>` : '<p class="small">Upload a roster to see rates.</p>')
+    + `<h2 style="margin-top:12px">Cost <small>${inr(api.total_inr ?? 0)} · est.</small></h2>${(api.by_kind || []).map((x) => `<div class="vrow" style="grid-template-columns:1fr auto auto" data-tip="${esc(KIND_DEF[x.kind] || '')}"><span class="name">${esc(KIND_LABEL[x.kind] || x.kind)}</span><span class="num sub">${x.calls} calls</span><span class="num" style="font-weight:700">$${x.usd.toFixed(3)}</span></div>`).join('') || '<p class="small">No AI calls recorded yet (tracking started with this version).</p>'}
+      <div class="vrow" style="grid-template-columns:1fr auto auto" data-tip="Emails sent through Gmail (free)."><span class="name">Emails sent</span><span class="num sub">${api.emails ?? 0}</span><span class="num" style="font-weight:700">₹0</span></div>
+      ${api.infra_monthly_inr ? `<div class="vrow" style="grid-template-columns:1fr auto"><span class="name">Hosting (monthly)</span><span class="num" style="font-weight:700">${inr(api.infra_monthly_inr)}</span></div>` : ''}`;
 }
+
+const KIND_LABEL = { classify: 'Reading replies', compose: 'Writing replies', market_research: 'Web research', phrases: 'New wording' };
+const KIND_DEF = { classify: 'Gemini labels each creator reply (yes / ask / no / question).', compose: 'Gemini writes each reply around what the creator said (strictly checked).', market_research: 'Gemini + Google Search looks up market rates per niche, weekly.', phrases: 'Gemini proposes new counter-offer wording from what worked.' };
 
 // ---------------- page 5: data ----------------
 function renderData(j) {
@@ -432,6 +478,22 @@ function renderData(j) {
   const h = j.history;
   if (h) $('histSub').textContent = h.conversations ? `${h.conversations} conversations imported · ${h.counters} counter-offers learned` : 'Feeds the feedback repo, signals and wording loop';
 }
+
+function applyDefs() {
+  for (const [id, text] of Object.entries(DEF)) { const el = $(id); if (el && !el.dataset.tip) el.dataset.tip = text; }
+  const more = {
+    't-esc': 'Requests outside the brief (exclusivity, ad usage), deals held by the master budget, and emails that could not be delivered. The system neither agreed nor refused.',
+    't-collabchips': 'Creators who confirmed, with totals: agreed fees, average fee, savings against their approved max, and how many of our emails it took to close.',
+    't-signals': 'Spearman correlation between how creators reply (speed, length, thanks, questions, time of day) and whether the deal closed. Needs 8+ settled negotiations.',
+    't-loop': 'Each counter-offer wording and its expected acceptance rate, learned from replies. Fees never change; only the wording does.',
+    't-rates': 'Roster average fee per format, with a web-research midpoint for comparison (evidence only), and the Gemini usage behind the cost estimate.',
+    't-upload': 'Upload the campaign roster (.xlsx). Invalid files are rejected and nothing is sent.',
+    't-history': 'Past creator conversations in any common format. Used for learning, never shown publicly.',
+    'hideTest': 'Leave out demo and test uploads from every number and page.',
+  };
+  for (const [id, text] of Object.entries(more)) { const el = $(id); if (el && !el.dataset.tip) el.dataset.tip = text; }
+}
+applyDefs();
 
 function render(j) { renderInsights(j); renderEscalations(j); renderCollab(j); renderLearning(j); renderData(j); }
 
@@ -475,7 +537,12 @@ document.querySelectorAll('.page').forEach((p) => io.observe(p));
 // Open on the page named in the link (#esc, #collab…), not wherever the browser last scrolled to.
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 const startPage = $('p-' + location.hash.slice(1)) ? 'p-' + location.hash.slice(1) : 'p-data';
-addEventListener('load', () => go(startPage, false));
+let userMoved = false;
+['wheel', 'touchstart', 'keydown'].forEach((ev) => addEventListener(ev, () => (userMoved = true), { once: true, passive: true }));
+document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => (userMoved = true)));
+addEventListener('load', () => { if (!userMoved) go(startPage, false); });
+// Links to #esc, #collab… inside an open dashboard move to that page.
+addEventListener('hashchange', () => { const el = $('p-' + location.hash.slice(1)); if (el && el.getBoundingClientRect().top !== 0) el.scrollIntoView({ behavior: 'smooth' }); });
 go(startPage, false);
 let tourOn = false;
 document.addEventListener('keydown', (e) => {
@@ -532,7 +599,7 @@ const STEPS = [
   ['t-upload', 'Start here', 'Upload a roster to send offers. Bad files are rejected and nothing goes out. Tick "Test upload" for trial runs; a sample roster is linked below.', 'p-data'],
   ['hideTest', 'Hide test data', 'Demo and test uploads are tagged TEST. Switch this on to see only real campaigns in every number and page.'],
   ['nav-data', 'Page navigator', 'Jump between the five pages here, or just scroll: each page snaps into place. Keys 1–5 work too.'],
-  ['t-kpis', 'Key numbers', 'Cost, creators onboarded, win rate, budget used, savings, how often the two AI readers disagreed, and the Gemini API cost.'],
+  ['t-kpis', 'Key numbers', 'Cost of running the system (AI & processing), spend on creators, your master budget (click it to set), onboarded, win rate, wins/losses, savings and reader disagreement. Hover any tile for its definition.'],
   ['t-funnel', 'Outreach funnel', 'How many creators were reached, and whether they said yes to the offer or to the first, second or final counter. Rejections and escalations below.'],
   ['t-ins', 'What needs attention', 'The few things worth acting on, most urgent first.'],
   ['t-esc', 'Escalations', 'Requests outside the brief, like exclusivity or ad usage. The system neither agreed nor refused. Reply to the creator from here.', 'p-esc'],
