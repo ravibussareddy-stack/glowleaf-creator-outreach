@@ -238,7 +238,7 @@ If a draft fails, Gemini gets one retry with the problems listed. After that, or
 **Other human touches:**
 - **Greeting:** "Hi <first name>".
 - **Sign-off:** the manager can put their own name on it with `MAIL_SIGNER_NAME`. The default is the team.
-- **Timing:** replies wait a few minutes (`REPLY_DELAY_MIN`/`MAX`, default 3–9, varying per message) instead of arriving within seconds.
+- **Timing:** replies can wait a few minutes, varying per message, instead of arriving within seconds. Set `REPLY_DELAY_MIN`/`REPLY_DELAY_MAX`, for example 3 and 9. The default is 0, which answers on the next run.
 - **Turning it off:** `COMPOSE_WITH_AI=0` switches back to templates only.
 
 ## Email threads
