@@ -4,293 +4,369 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glowleaf Outreach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
     color-scheme: light;
-    --bg:#f6f7f4; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --muted:#7a7974; --line:#e4e5e0; --grid:#eeeeea;
-    --accent:#2f6b4f; --accent-ink:#fff;
-    --s-confirmed:#0ca30c; --s-active:#2a78d6; --s-escalated:#ec835a; --s-declined:#d03b3b; --s-none:#a9a8a2;
-    --seq:#2a78d6; --seq-track:#e6edf8;
+    --page:#ffffff; --ink:#111216; --ink-2:#5b5d66; --muted:#9a9ca5; --line:#ececf0; --soft:#f6f6f8;
+    --blue:#3157f6; --blue-ink:#fff; --sun:#ffcd3c; --sun-ink:#14130f; --peach:#f7e6df; --peach-ink:#111216;
+    --s-confirmed:#0ca30c; --s-active:#3157f6; --s-escalated:#ec835a; --s-declined:#d03b3b; --s-none:#b9bac2;
+    --track:#e8ecfe; --shadow:0 1px 2px rgba(17,18,22,.04), 0 8px 24px rgba(17,18,22,.06);
   }
   @media (prefers-color-scheme: dark) {
     :root:where(:not([data-theme="light"])) {
       color-scheme: dark;
-      --bg:#121211; --surface:#1a1a19; --ink:#f0efec; --ink-2:#c3c2b7; --muted:#8f8e86; --line:#2d2d2a; --grid:#242422;
-      --accent:#6fbf94; --accent-ink:#0b1a12;
-      --s-confirmed:#0ca30c; --s-active:#3987e5; --s-escalated:#ec835a; --s-declined:#d03b3b; --s-none:#6d6c66;
-      --seq:#3987e5; --seq-track:#22303f;
+      --page:#111216; --ink:#f3f3f5; --ink-2:#b4b6c0; --muted:#7d7f89; --line:#25262d; --soft:#181920;
+      --blue:#5b7bff; --blue-ink:#fff; --sun:#ffcd3c; --sun-ink:#14130f; --peach:#2a211d; --peach-ink:#f3f3f5;
+      --s-active:#5b7bff; --s-none:#5d5f68; --track:#232a4a; --shadow:0 1px 2px rgba(0,0,0,.3);
     }
   }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
-  main { max-width:1180px; margin:0 auto; padding:24px 16px 48px; }
-  header { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:flex-end; justify-content:space-between; margin-bottom:20px; }
-  h1 { font-size:22px; margin:0; letter-spacing:-.01em; }
-  h2 { font-size:15px; margin:0 0 12px; }
-  .sub { color:var(--ink-2); margin:2px 0 0; }
-  .live { color:var(--muted); font-size:12px; }
-  .live b { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--s-confirmed); margin-right:6px; vertical-align:middle; }
-  .card { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:18px; }
-  .grid { display:grid; gap:12px; }
-  .kpis { grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); margin-bottom:12px; }
-  .tile { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
-  .tile .k { color:var(--ink-2); font-size:12px; }
-  .tile .v { font-size:26px; font-weight:650; letter-spacing:-.02em; margin-top:2px; font-variant-numeric:tabular-nums; }
-  .tile .d { color:var(--muted); font-size:12px; margin-top:2px; }
-  .two { grid-template-columns:1fr; margin-top:12px; }
-  @media (min-width:900px) { .two { grid-template-columns:1.25fr 1fr; } }
-  .upload { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  input[type=file] { max-width:100%; color:var(--ink-2); }
-  button { background:var(--accent); color:var(--accent-ink); border:0; border-radius:8px; padding:9px 14px; font-weight:600; cursor:pointer; font:inherit; font-weight:600; }
-  button.ghost { background:transparent; color:var(--accent); border:1px solid var(--line); }
-  .msg { margin-top:10px; }
-  .err { color:var(--s-declined); }
-  /* status bar */
-  .bar { display:flex; gap:2px; height:14px; border-radius:4px; overflow:hidden; background:var(--grid); margin:6px 0 10px; }
-  .bar span { display:block; height:100%; min-width:4px; position:relative; }
-  .legend { display:flex; flex-wrap:wrap; gap:6px 16px; color:var(--ink-2); font-size:12px; }
-  .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:-1px; }
-  .legend b { color:var(--ink); font-weight:600; margin-left:4px; font-variant-numeric:tabular-nums; }
-  /* tables */
-  .scroll { overflow-x:auto; }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  th { text-align:left; color:var(--ink-2); font-weight:500; padding:6px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
-  td { padding:7px 8px; border-bottom:1px solid var(--grid); vertical-align:top; }
-  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
-  td.id { white-space:nowrap; font-variant-numeric:tabular-nums; }
-  .pill { display:inline-flex; align-items:center; gap:6px; font-size:12px; white-space:nowrap; }
-  .pill i { width:8px; height:8px; border-radius:50%; display:inline-block; }
-  .muted { color:var(--muted); }
-  .meter { display:flex; align-items:center; gap:8px; }
-  .meter .track { flex:1; height:8px; background:var(--seq-track); border-radius:4px; overflow:hidden; min-width:60px; }
-  .meter .fill { height:100%; background:var(--seq); border-radius:0 4px 4px 0; }
-  .meter .num { width:42px; text-align:right; font-variant-numeric:tabular-nums; font-size:12px; }
-  .phrase { color:var(--ink-2); font-size:12px; margin-top:2px; max-width:520px; }
-  .tag { font-size:11px; border:1px solid var(--line); border-radius:999px; padding:0 7px; color:var(--ink-2); margin-left:6px; }
-  ul.ins { margin:0; padding-left:18px; color:var(--ink-2); }
-  .factors { grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); margin-top:14px; }
-  .factors h3 { font-size:12px; font-weight:600; color:var(--ink-2); margin:0 0 6px; }
-  .row { display:flex; justify-content:space-between; gap:8px; font-size:12px; padding:2px 0; }
-  details { margin-top:12px; }
-  summary { cursor:pointer; color:var(--ink-2); }
-  a { color:var(--accent); }
-  .batchhead { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 16px; margin:4px 0 8px; color:var(--ink-2); font-size:12px; }
-  #tip { position:fixed; pointer-events:none; background:var(--ink); color:var(--surface); font-size:12px; padding:5px 8px; border-radius:6px; display:none; z-index:10; }
-  .empty { color:var(--muted); padding:8px 0; }
+  html, body { margin:0; background:var(--page); color:var(--ink); }
+  body { font:15px/1.5 "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:1120px; margin:0 auto; padding:0 20px; }
+  .num { font-variant-numeric:tabular-nums; }
+
+  /* nav */
+  nav { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:20px 0; }
+  .logo { font-weight:800; font-size:20px; letter-spacing:-.02em; }
+  .logo span { color:var(--blue); }
+  .navr { display:flex; align-items:center; gap:14px; }
+  .live { font-size:12px; color:var(--muted); display:flex; align-items:center; gap:6px; }
+  .live i { width:7px; height:7px; border-radius:50%; background:var(--s-confirmed); }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; border:0; border-radius:999px; padding:10px 20px;
+         background:var(--blue); color:var(--blue-ink); font:600 14px/1 inherit; font-family:inherit; cursor:pointer;
+         box-shadow:0 6px 16px rgba(49,87,246,.28); transition:transform .15s ease; }
+  .btn:hover { transform:translateY(-1px); }
+  .btn.ghost { background:transparent; color:var(--ink); box-shadow:none; border:1px solid var(--line); }
+  input[type=file] { display:none; }
+
+  /* hero */
+  .hero { background:var(--sun); color:var(--sun-ink); border-radius:28px; padding:44px 40px 40px; }
+  .hero h1 { font-size:clamp(28px,4vw,42px); line-height:1.1; letter-spacing:-.03em; margin:0; font-weight:800; }
+  .hero .row { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:20px; }
+  .hero .hint { font-size:13px; opacity:.7; margin:8px 0 0; }
+  .big { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:32px; }
+  .big div { background:rgba(255,255,255,.55); border-radius:18px; padding:18px 20px; }
+  .big b { display:block; font-size:clamp(26px,3.4vw,38px); font-weight:800; letter-spacing:-.03em; line-height:1.05; }
+  .big span { font-size:13px; opacity:.75; }
+  @media (max-width:760px) { .hero { padding:32px 20px 22px; border-radius:22px; } .big { grid-template-columns:repeat(2,1fr); } }
+  #msg { margin-top:14px; font-size:14px; }
+  #msg .err { color:#9b1c1c; font-weight:600; }
+  #msg ul { margin:6px 0 0; padding-left:18px; }
+
+  /* sections */
+  section { padding:56px 0 0; }
+  h2 { font-size:clamp(22px,2.6vw,30px); letter-spacing:-.025em; line-height:1.15; margin:0 0 22px; font-weight:800; }
+  h2 small { display:block; font-size:14px; font-weight:500; color:var(--muted); letter-spacing:0; margin-top:6px; }
+
+  /* insight cards */
+  .ins { display:grid; grid-template-columns:repeat(3,1fr); gap:28px; }
+  @media (max-width:760px) {
+    .ins { grid-template-columns:1fr; gap:16px; }
+    .ins > div { display:grid; grid-template-columns:40px 1fr; column-gap:14px; align-items:center; }
+    .ins .ic { grid-row:span 2; margin:0; }
+    .ins .v { font-size:17px; }
+  }
+  .ins .ic { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background:var(--track); color:var(--blue); margin-bottom:12px; }
+  .ins .ic svg { width:20px; height:20px; }
+  .ins .t { font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+  .ins .v { font-size:20px; font-weight:700; letter-spacing:-.02em; line-height:1.3; margin-top:2px; }
+
+  /* status band */
+  .band { background:var(--peach); color:var(--peach-ink); border-radius:28px; padding:40px; margin-top:56px; }
+  @media (max-width:760px) { .band { padding:28px 20px; border-radius:22px; } }
+  .band h2 { margin-bottom:18px; }
+  .bar { display:flex; gap:3px; height:18px; border-radius:999px; overflow:hidden; background:rgba(255,255,255,.6); }
+  .bar span { height:100%; min-width:6px; }
+  .legend { display:flex; flex-wrap:wrap; gap:10px 28px; margin-top:18px; }
+  .legend div { display:flex; align-items:baseline; gap:8px; }
+  .legend i { width:10px; height:10px; border-radius:3px; align-self:center; }
+  .legend b { font-size:22px; font-weight:800; letter-spacing:-.02em; }
+  .legend span { font-size:13px; opacity:.75; }
+  .minis { display:grid; grid-template-columns:repeat(auto-fit,minmax(118px,1fr)); gap:12px; margin-top:28px; }
+  .minis div { background:rgba(255,255,255,.55); border-radius:16px; padding:14px 16px; }
+  .minis b { display:block; font-size:20px; font-weight:800; letter-spacing:-.02em; }
+  .minis span { font-size:12px; opacity:.75; }
+  @media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .minis div, :root:where(:not([data-theme="light"])) .bar { background:rgba(255,255,255,.06); } }
+
+  /* two columns */
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:48px; }
+  @media (max-width:860px) { .two { grid-template-columns:1fr; gap:8px; } }
+  .vrow { display:grid; grid-template-columns:120px 1fr 54px; align-items:center; gap:14px; padding:12px 0; border-bottom:1px solid var(--line); }
+  .vrow .name { font-weight:600; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .vrow .name em { font-style:normal; font-size:10px; font-weight:700; color:var(--sun-ink); background:var(--sun); border-radius:4px; padding:1px 5px; margin-left:6px; vertical-align:2px; }
+  .vrow.off { opacity:.45; }
+  .track { height:10px; background:var(--track); border-radius:999px; overflow:hidden; }
+  .fill { height:100%; background:var(--blue); border-radius:999px; }
+  .vrow .r { text-align:right; font-weight:700; font-size:14px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+  .chip { font-size:13px; background:var(--soft); border:1px solid var(--line); border-radius:999px; padding:6px 12px; }
+  .chip b { font-weight:700; }
+
+  .rates { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .rate { background:var(--soft); border-radius:18px; padding:18px; }
+  .rate .k { font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+  .rate .v { font-size:24px; font-weight:800; letter-spacing:-.02em; margin-top:4px; }
+  .rate .m { font-size:12px; color:var(--ink-2); margin-top:2px; }
+  .src { font-size:12px; color:var(--muted); margin-top:14px; }
+  .src a { color:var(--blue); text-decoration:none; font-weight:600; }
+
+  /* table */
+  .tbl { overflow-x:auto; border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; padding:14px 16px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  td { padding:14px 16px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  tr:last-child td { border-bottom:0; }
+  th.n, td.n { text-align:right; }
+  .pill { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:600; }
+  .pill i { width:8px; height:8px; border-radius:50%; }
+  .who b { font-weight:600; }
+  .who span { color:var(--muted); font-size:12px; margin-left:6px; }
+  .bhead { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 16px; font-size:13px; color:var(--muted); margin:0 0 12px; }
+  .empty { color:var(--muted); }
+  footer { padding:56px 0 40px; color:var(--muted); font-size:12px; }
+
+  #tip { position:fixed; pointer-events:none; max-width:320px; background:var(--ink); color:var(--page); font-size:12px; line-height:1.45; padding:7px 10px; border-radius:8px; display:none; z-index:10; }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <div>
-      <h1>Glowleaf Creator Outreach</h1>
-      <p class="sub">Upload a roster; every creator gets an offer. Replies are read and negotiated automatically.</p>
+<div class="wrap">
+  <nav>
+    <div class="logo">Glowleaf<span>.</span></div>
+    <div class="navr">
+      <span class="live" id="live"><i></i>…</span>
+      <button class="btn ghost" id="refresh" aria-label="Refresh">↻</button>
     </div>
-    <div class="live" id="live"><b></b>Loading…</div>
-  </header>
+  </nav>
 
-  <section class="card" style="margin-bottom:12px">
-    <div class="upload">
-      <input id="file" type="file" accept=".xlsx" aria-label="Roster file (.xlsx)">
-      <button id="upload">Upload and start outreach</button>
-      <button id="refresh" class="ghost">Refresh</button>
-      <span class="muted" style="font-size:12px">Sheets "Creators" and "Invitations". Bad files are rejected and nothing is sent.</span>
+  <div class="hero">
+    <div class="row">
+      <div>
+        <h1>Creator outreach,<br>at a glance.</h1>
+        <p class="hint">Upload the roster (.xlsx). Bad files send nothing.</p>
+      </div>
+      <label class="btn" for="file">Upload roster</label>
+      <input id="file" type="file" accept=".xlsx">
     </div>
-    <div class="msg" id="msg" hidden></div>
-  </section>
-
-  <section class="grid kpis" id="kpis" aria-label="Key numbers"></section>
-
-  <section class="card">
-    <h2>Where every invitation stands</h2>
-    <div class="bar" id="bar" role="img"></div>
-    <div class="legend" id="legend"></div>
-  </section>
-
-  <div class="grid two">
-    <section class="card">
-      <h2>Negotiation learning loop</h2>
-      <p class="muted" style="margin:-6px 0 12px;font-size:12px">Fees come from fixed rules. The loop only learns which <i>wording</i> gets a counter-offer accepted, and asks Gemini for new phrasings that must pass a politeness / no-promise check.</p>
-      <div id="loop"></div>
-    </section>
-    <section class="card">
-      <h2>Research behind the numbers</h2>
-      <div id="research"></div>
-    </section>
+    <div class="big" id="big"></div>
+    <div id="msg" hidden></div>
   </div>
 
-  <section class="card" style="margin-top:12px">
+  <section>
+    <div class="ins" id="ins"></div>
+  </section>
+
+  <div class="band">
+    <h2>Where it stands</h2>
+    <div class="bar" id="bar" role="img"></div>
+    <div class="legend" id="legend"></div>
+    <div class="minis" id="minis"></div>
+  </div>
+
+  <section class="two">
+    <div>
+      <h2>What wording works<small>Learning loop · fees stay rule-based</small></h2>
+      <div id="loop"></div>
+    </div>
+    <div>
+      <h2>Rates behind the numbers<small>Roster average · web market midpoint</small></h2>
+      <div id="research"></div>
+    </div>
+  </section>
+
+  <section>
     <h2>Invitations</h2>
     <div id="batches"></div>
   </section>
-</main>
+
+  <footer>Replies are read every 15 minutes · hover any row for detail</footer>
+</div>
 <div id="tip"></div>
+
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
 const inr = (n) => n == null ? '–' : '₹' + Math.round(n).toLocaleString('en-IN');
+const inrK = (n) => n == null ? '–' : n >= 100000 ? '₹' + (n / 100000).toFixed(1).replace(/\.0$/, '') + 'L' : n >= 1000 ? '₹' + (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : '₹' + Math.round(n);
 const pct = (x, signed) => x == null ? '–' : (signed && x > 0 ? '+' : '') + Math.round(x * 100) + '%';
+const mins = (m) => m == null ? '–' : m < 90 ? m + 'm' : (m / 60).toFixed(1) + 'h';
 
-const STATUS = [
-  ['CONFIRMED', 'Confirmed', '--s-confirmed'],
-  ['NEGOTIATING', 'Negotiating', '--s-active'],
-  ['OFFERED', 'Offered', '--s-active'],
-  ['CLARIFYING', 'Clarifying', '--s-active'],
-  ['ESCALATED', 'Escalated', '--s-escalated'],
-  ['DECLINED', 'Declined', '--s-declined'],
-  ['NO_RESPONSE', 'No response', '--s-none'],
-];
-const statusMeta = Object.fromEntries(STATUS.map(([k, l, c]) => [k, { label: l, color: `var(${c})` }]));
-// The bar groups the three in-progress states into one segment (one colour = one meaning).
-const BAR_GROUPS = [
+const STATUS = {
+  CONFIRMED: ['Confirmed', '--s-confirmed'], NEGOTIATING: ['Negotiating', '--s-active'], OFFERED: ['Offered', '--s-active'],
+  CLARIFYING: ['Clarifying', '--s-active'], ESCALATED: ['Escalated', '--s-escalated'], DECLINED: ['Declined', '--s-declined'],
+  NO_RESPONSE: ['No response', '--s-none'],
+};
+const GROUPS = [
   ['Confirmed', ['CONFIRMED'], '--s-confirmed'],
   ['In progress', ['OFFERED', 'NEGOTIATING', 'CLARIFYING'], '--s-active'],
   ['Escalated', ['ESCALATED'], '--s-escalated'],
   ['Declined', ['DECLINED'], '--s-declined'],
-  ['No response', ['NO_RESPONSE'], '--s-none'],
+  ['No reply', ['NO_RESPONSE'], '--s-none'],
 ];
-const pill = (st) => `<span class="pill"><i style="background:${statusMeta[st]?.color}"></i>${esc(statusMeta[st]?.label || st)}</span>`;
+const pill = (st) => `<span class="pill"><i style="background:var(${STATUS[st]?.[1]})"></i>${esc(STATUS[st]?.[0] || st)}</span>`;
+const ICON = {
+  alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',
+  spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg>',
+  chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>',
+  coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9h6M9 12h6M12 12l-3 4"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+};
 
-function tile(k, v, d) {
-  return `<div class="tile"><div class="k">${esc(k)}</div><div class="v">${v}</div><div class="d">${d || '&nbsp;'}</div></div>`;
+let DATA = null;
+
+function marketMid(market, key) {
+  const xs = market.filter((m) => m.fetched_at && m[key]).map((m) => (m[key].low + m[key].high) / 2);
+  return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
 }
 
-function renderKpis(k) {
-  $('kpis').innerHTML = [
-    tile('Invitations', k.invitations, `${k.settled} settled · ${k.still_chasing} still chasing`),
-    tile('Confirmation rate', pct(k.confirmation_rate), `${k.status.CONFIRMED} confirmed of ${k.settled} settled`),
-    tile('Response rate', pct(k.response_rate), `${k.reminders_sent} reminders sent`),
-    tile('Committed spend', inr(k.committed_spend), `of ${inr(k.approved_max_for_confirmed)} approved max`),
-    tile('Saved vs approved max', inr(k.savings_vs_max), k.budget_used == null ? 'no deals yet' : `${pct(k.budget_used)} of max used`),
-    tile('Premium over standard', pct(k.premium_over_standard, true), 'confirmed fees vs creators’ minimum'),
-    tile('Fee vs research benchmark', k.fee_vs_benchmark == null ? '–' : k.fee_vs_benchmark.toFixed(2) + '×', '1.00× = at roster benchmark'),
-    tile('Counters to close', k.avg_counters_to_close == null ? '–' : k.avg_counters_to_close.toFixed(1), 'average, confirmed deals'),
-    tile('Escalations', k.escalations, 'need the manager’s decision'),
-    tile('Time to settle', k.median_minutes_to_settle == null ? '–' : fmtMins(k.median_minutes_to_settle), 'median, offer → final status'),
-  ].join('');
+// Three short, specific statements, most urgent first.
+function insights(j) {
+  const k = j.kpis, out = [];
+  const esc_ = j.batches.flatMap((b) => b.invitations).filter((i) => i.status === 'ESCALATED');
+  if (esc_.length) out.push(['alert', 'Needs you', `${esc_.length} escalation${esc_.length > 1 ? 's' : ''} · ${esc_.map((i) => i.invite_id).join(', ')}`]);
+  const best = j.playbook.variants.find((v) => v.resolved >= 3);
+  out.push(best
+    ? ['spark', 'Best wording', `“${best.id}” · ${pct(best.rate)} accepted (${best.accepted}/${best.resolved})`]
+    : ['spark', 'Wording test', `${j.playbook.resolved}/3 replies to rank`]);
+  const latest = j.batches.at(-1)?.research;
+  const mReel = marketMid(j.market, 'per_reel');
+  if (latest && mReel) {
+    const gap = latest.per_reel / mReel - 1;
+    out.push(['chart', 'Vs market', `Roster reels ${pct(Math.abs(gap))} ${gap < 0 ? 'below' : 'above'} web rates`]);
+  }
+  if (k.status.CONFIRMED) out.push(['coin', 'Savings', `${inr(k.savings_vs_max)} under approved max`]);
+  if (k.still_chasing) out.push(['clock', 'Chasing', `${k.still_chasing} open · ${k.reminders_sent} reminded`]);
+  if (!k.invitations) return [['spark', 'Start', 'Upload a roster to begin']];
+  return out.slice(0, 3);
 }
-function fmtMins(m) { return m < 90 ? m + ' min' : (m / 60).toFixed(1) + ' h'; }
 
-function renderBar(k) {
-  const total = k.invitations || 0;
-  const groups = BAR_GROUPS.map(([label, keys, c]) => {
-    const n = keys.reduce((a, key) => a + (k.status[key] || 0), 0);
-    const detail = keys.length > 1 ? ' — ' + keys.map((key) => `${statusMeta[key].label.toLowerCase()} ${k.status[key] || 0}`).join(', ') : '';
-    return { label, n, color: `var(${c})`, detail };
-  });
-  $('bar').innerHTML = total ? groups.filter((g) => g.n).map((g) =>
-    `<span data-tip="${esc(g.label)}: ${g.n} of ${total} (${Math.round(g.n / total * 100)}%)${esc(g.detail)}" style="flex:${g.n};background:${g.color}"></span>`).join('') : '';
+function render(j) {
+  const k = j.kpis;
+  $('big').innerHTML = [
+    [pct(k.confirmation_rate), 'confirmed'],
+    [inrK(k.committed_spend), 'committed'],
+    [inrK(k.savings_vs_max), 'saved vs max'],
+    [k.still_chasing, 'still chasing'],
+  ].map(([v, l]) => `<div><b class="num">${v}</b><span>${l}</span></div>`).join('');
+
+  $('ins').innerHTML = insights(j).map(([ic, t, v]) =>
+    `<div><div class="ic">${ICON[ic]}</div><div class="t">${esc(t)}</div><div class="v">${esc(v)}</div></div>`).join('');
+
+  const total = k.invitations;
+  const groups = GROUPS.map(([label, keys, c]) => ({ label, c, n: keys.reduce((a, s) => a + (k.status[s] || 0), 0),
+    tip: keys.length > 1 ? keys.map((s) => `${STATUS[s][0]} ${k.status[s] || 0}`).join(' · ') : '' }));
+  $('bar').innerHTML = groups.filter((g) => g.n).map((g) =>
+    `<span style="flex:${g.n};background:var(${g.c})" data-tip="${esc(g.label)}: ${g.n}/${total}${g.tip ? ' · ' + esc(g.tip) : ''}"></span>`).join('');
   $('bar').setAttribute('aria-label', groups.map((g) => `${g.label} ${g.n}`).join(', '));
-  $('legend').innerHTML = total ? groups.map((g) => `<span data-tip="${esc(g.label + g.detail)}"><i style="background:${g.color}"></i>${g.label}<b>${g.n}</b></span>`).join('')
-    : '<span class="empty">No invitations yet. Upload a roster to start.</span>';
-}
+  $('legend').innerHTML = groups.map((g) => `<div data-tip="${esc(g.tip)}"><i style="background:var(${g.c})"></i><b class="num">${g.n}</b><span>${g.label}</span></div>`).join('');
+  $('minis').innerHTML = [
+    [pct(k.response_rate), 'replied'],
+    [pct(k.premium_over_standard, true), 'over standard fee'],
+    [k.fee_vs_benchmark == null ? '–' : k.fee_vs_benchmark.toFixed(2) + '×', 'vs benchmark'],
+    [k.avg_counters_to_close == null ? '–' : k.avg_counters_to_close.toFixed(1), 'counters to close'],
+    [mins(k.median_minutes_to_settle), 'to settle'],
+  ].map(([v, l]) => `<div><b class="num">${v}</b><span>${l}</span></div>`).join('');
 
-function meter(x, title) {
-  const w = x == null ? 0 : Math.max(0, Math.min(1, x)) * 100;
-  return `<div class="meter" data-tip="${esc(title)}"><div class="track"><div class="fill" style="width:${w}%"></div></div><span class="num">${x == null ? '–' : Math.round(x * 100) + '%'}</span></div>`;
+  renderLoop(j.playbook);
+  renderResearch(j.batches, j.market);
+  renderBatches(j.batches);
 }
 
 function renderLoop(p) {
-  const rows = p.variants.map((v) => `<tr>
-      <td><b>${esc(v.id)}</b>${v.source === 'gemini' ? '<span class="tag">Gemini</span>' : ''}${v.active ? '' : '<span class="tag">retired</span>'}
-        <div class="phrase">${esc(v.text)}</div></td>
-      <td class="n">${v.sent}</td>
-      <td class="n">${v.accepted}/${v.resolved}</td>
-      <td style="min-width:140px">${meter(v.expected, `${v.id}: expected acceptance ${Math.round(v.expected * 100)}% (Beta posterior mean, ${v.resolved} outcomes)`)}</td>
-    </tr>`).join('');
-  const factorBox = (name, list) => `<div><h3>${esc((name[0].toUpperCase() + name.slice(1)).replace(/_/g, ' '))}</h3>${list.length ? list.map((r) =>
-    `<div class="row"><span>${esc(r.value)}</span><span class="muted">${Math.round(r.rate * 100)}% of ${r.n}</span></div>`).join('') : '<div class="row muted">no data yet</div>'}</div>`;
-  $('loop').innerHTML = `
-    <ul class="ins">${p.insights.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>
-    <div class="scroll" style="margin-top:12px"><table>
-      <tr><th>Counter-offer wording</th><th class="n">Sent</th><th class="n">Accepted</th><th>Expected acceptance</th></tr>${rows}</table></div>
-    <div class="grid factors">${Object.entries(p.factors).map(([k, v]) => factorBox(k, v)).join('')}</div>
-    <p class="muted" style="font-size:12px;margin:12px 0 0">${p.resolved} counter-offers resolved · last improvement ${p.improved_at ? esc(new Date(p.improved_at).toLocaleString()) : 'not yet (runs after 6 new outcomes)'}${
-      p.history.length ? ` · last step added ${p.history.at(-1).added.length}, retired ${p.history.at(-1).retired.length}` : ''}</p>`;
+  const rows = p.variants.map((v) => `
+    <div class="vrow${v.active ? '' : ' off'}" data-tip="${esc(v.text)}">
+      <div class="name">${esc(v.id)}${v.source === 'gemini' ? '<em>AI</em>' : ''}</div>
+      <div class="track"><div class="fill" style="width:${Math.round(v.expected * 100)}%"></div></div>
+      <div class="r num">${Math.round(v.expected * 100)}%</div>
+    </div>`).join('');
+  // Top bucket per factor, only where there is enough data.
+  const LABEL = { round: 'Round', gap_to_ask: 'Gap', offer_vs_benchmark: 'Offer', evidence_quoted: 'Evidence', niche: 'Niche' };
+  const chips = Object.entries(p.factors).map(([f, list]) => {
+    const solid = list.filter((r) => r.n >= 3);
+    if (solid.length < 2) return '';
+    const top = solid.reduce((a, b) => (b.rate > a.rate ? b : a));
+    return `<span class="chip">${LABEL[f]}: <b>${esc(top.value)}</b> · ${pct(top.rate)}</span>`;
+  }).join('');
+  $('loop').innerHTML = rows + `<div class="chips">${chips || `<span class="chip"><b>${p.resolved}</b> resolved · factors rank after 3 each</span>`}</div>`;
 }
 
 function renderResearch(batches, market) {
-  const latest = batches.at(-1)?.research;
-  const roster = latest ? `
-    <h3 style="font-size:13px;margin:0 0 6px">From the latest roster</h3>
-    <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:8px">
-      ${[['Per reel', latest.per_reel], ['Per post', latest.per_post], ['Per story', latest.per_story]].map(([k, v]) =>
-        `<div class="tile" style="padding:10px 12px"><div class="k">${k}</div><div class="v" style="font-size:19px">${inr(v)}</div></div>`).join('')}
-    </div>
-    <p class="muted" style="font-size:12px">Average of creators’ standard fees per content unit (reel 1, post 0.6, story 0.3)${
-      Object.keys(latest.niche_unit_rates || {}).length ? '; niche rates: ' + Object.entries(latest.niche_unit_rates).map(([n, r]) => `${esc(n)} ${inr(r)}/unit`).join(', ') : ''}. Anchors the counter-offer ladder.</p>`
-    : '<p class="empty">Upload a roster to see rate research.</p>';
-  const mk = market.filter((m) => m.fetched_at);
-  const failed = market.filter((m) => !m.fetched_at && m.error);
-  const range = (r) => r ? `${inr(r.low)}–${inr(r.high)}` : '–';
-  const marketHtml = mk.length ? `<div class="scroll"><table>
-      <tr><th>Niche</th><th class="n">Reel</th><th class="n">Story</th><th class="n">Post</th></tr>
-      ${mk.map((m) => `<tr><td>${esc(m.niche)}</td><td class="n">${range(m.per_reel)}</td><td class="n">${range(m.per_story)}</td><td class="n">${range(m.per_post)}</td></tr>`).join('')}
-    </table></div>
-    ${mk.map((m) => `<details><summary>${esc(m.niche)}: ${m.sources.length} source${m.sources.length === 1 ? '' : 's'} · ${esc(new Date(m.fetched_at).toLocaleDateString())}</summary>
-      <p class="muted" style="font-size:12px">${esc(m.notes)}</p>
-      <ul style="font-size:12px;padding-left:18px">${m.sources.map((s) => `<li><a href="${esc(s.uri)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a></li>`).join('')}</ul></details>`).join('')}`
-    : `<p class="empty">No market research yet. Each 15-minute run searches the web (Gemini + Google Search) for the niches being negotiated.${failed.length ? ' Last attempt failed: ' + esc(failed[0].error) : ''}</p>`;
-  $('research').innerHTML = roster + `<h3 style="font-size:13px;margin:16px 0 6px">Market rates from the web</h3>${marketHtml}
-    <p class="muted" style="font-size:12px">Research is evidence only: it is quoted in a counter-offer when our offer meets it, and never raises a fee above the approved max.</p>`;
+  const r = batches.at(-1)?.research;
+  if (!r) { $('research').innerHTML = '<p class="empty">Upload a roster to see rates.</p>'; return; }
+  const live = market.filter((m) => m.fetched_at);
+  const cell = (label, v, key) => {
+    const mid = marketMid(market, key);
+    return `<div class="rate"><div class="k">${label}</div><div class="v num">${inrK(v)}</div><div class="m">${mid ? 'market ' + inrK(mid) : 'market pending'}</div></div>`;
+  };
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+  const sources = [...new Map(live.flatMap((m) => m.sources).map((s) => [host(s.uri), s])).values()];
+  $('research').innerHTML = `<div class="rates">${cell('Reel', r.per_reel, 'per_reel')}${cell('Post', r.per_post, 'per_post')}${cell('Story', r.per_story, 'per_story')}</div>
+    <div class="src">${live.length
+      ? `${sources.length} web source${sources.length === 1 ? '' : 's'} · ${live.map((m) => esc(m.niche)).join(', ')} · ${sources.slice(0, 3).map((s) => `<a href="${esc(s.uri)}" target="_blank" rel="noopener noreferrer" data-tip="${esc(s.title)}">${esc(host(s.uri).slice(0, 24))}</a>`).join(' · ')}`
+      : 'Web research runs on the next 15-minute check'}</div>`;
 }
 
 function renderBatches(batches) {
   if (!batches.length) { $('batches').innerHTML = '<p class="empty">No uploads yet.</p>'; return; }
   $('batches').innerHTML = batches.slice().reverse().map((b) => `
-    <div class="batchhead"><span><b style="color:var(--ink)">Upload ${esc(new Date(b.created_at).toLocaleString())}</b> · ${b.invitations.length} invitations · ${b.kpis.status.CONFIRMED} confirmed · ${inr(b.kpis.committed_spend)} committed</span>
-      <span>${b.summary_sent_at ? 'Summary sent ' + esc(new Date(b.summary_sent_at).toLocaleString()) : 'Summary goes out when all are settled'}</span></div>
-    <div class="scroll"><table>
-      <tr><th>Invite</th><th>Creator</th><th>Status</th><th class="n">Fee</th><th class="n">Standard / max</th><th class="n">Their ask</th><th class="n">Benchmark</th><th class="n">Market</th><th class="n">Counters</th><th>Last wording</th></tr>
-      ${b.invitations.map((i) => `<tr data-tip="${esc((i.notes || []).slice(-3).join(' · '))}">
-        <td class="id">${esc(i.invite_id)}</td><td>${esc(i.creator)}<div class="muted" style="font-size:12px">${esc(i.niche || '')}</div></td>
-        <td>${pill(i.status)}${i.still_being_chased && i.reminded ? '<div class="muted" style="font-size:12px">reminded</div>' : ''}</td>
-        <td class="n"><b>${inr(i.confirmed_fee ?? i.offered_fee)}</b></td>
-        <td class="n muted">${inr(i.standard_fee)} / ${inr(i.max_fee)}</td>
-        <td class="n">${i.asks?.length ? i.asks.map(inr).join(' → ') : '–'}</td>
-        <td class="n">${inr(i.benchmark_fee)}</td>
-        <td class="n">${i.market_range ? inr(i.market_range.low) + '–' + inr(i.market_range.high) : '–'}</td>
-        <td class="n">${i.counter_rounds ?? 0}/3</td>
-        <td class="muted" style="font-size:12px">${i.last_counter ? esc(i.last_counter.variant) + (i.last_counter.evidence !== 'none' ? ' + ' + esc(i.last_counter.evidence) + ' evidence' : '') : '–'}</td>
+    <div class="bhead"><span>${esc(new Date(b.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))} · ${b.invitations.length} creators</span>
+      <span>${b.summary_sent_at ? 'Summary sent' : 'Summary pending'}</span></div>
+    <div class="tbl"><table>
+      <tr><th>Invite</th><th>Creator</th><th>Status</th><th class="n">Fee</th><th class="n">Asks</th><th class="n">Benchmark</th><th class="n">Rounds</th></tr>
+      ${b.invitations.map((i) => `<tr data-tip="${esc([`Standard ${inr(i.standard_fee)} · max ${inr(i.max_fee)}`,
+          i.market_range ? `Market ${inr(i.market_range.low)}–${inr(i.market_range.high)}` : '',
+          i.last_counter ? `Wording: ${i.last_counter.variant}${i.last_counter.evidence !== 'none' ? ' + ' + i.last_counter.evidence : ''}` : '',
+          (i.notes || []).at(-1) || ''].filter(Boolean).join(' · '))}">
+        <td class="num">${esc(i.invite_id)}</td>
+        <td class="who"><b>${esc(i.creator)}</b><span>${esc(i.niche || '')}</span></td>
+        <td>${pill(i.status)}</td>
+        <td class="n num"><b>${inr(i.confirmed_fee ?? i.offered_fee)}</b></td>
+        <td class="n num">${i.asks?.length ? i.asks.map(inrK).join(' → ') : '–'}</td>
+        <td class="n num">${inr(i.benchmark_fee)}</td>
+        <td class="n num">${i.counter_rounds ?? 0}/3</td>
       </tr>`).join('')}
-    </table></div>`).join('<div style="height:18px"></div>');
+    </table></div>`).join('<div style="height:28px"></div>');
 }
 
 async function load() {
   try {
     const r = await fetch('/api/status');
     const j = await r.json();
-    if (!j.ok) throw new Error((j.errors || []).join(' ') || 'Could not load status');
-    renderKpis(j.kpis); renderBar(j.kpis); renderLoop(j.playbook); renderResearch(j.batches, j.market); renderBatches(j.batches);
-    $('live').innerHTML = `<b></b>Updated ${new Date().toLocaleTimeString()} · refreshes every 30 s`;
+    if (!j.ok) throw new Error((j.errors || []).join(' ') || 'Could not load');
+    DATA = j;
+    render(j);
+    $('live').innerHTML = `<i></i>${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
   } catch (e) {
-    $('live').innerHTML = `<span class="err">${esc(e.message)}</span>`;
+    $('live').innerHTML = `<span style="color:var(--s-declined)">${esc(e.message)}</span>`;
   }
 }
 
 function note(html) { $('msg').hidden = false; $('msg').innerHTML = html; }
-$('upload').onclick = async () => {
+$('file').onchange = async () => {
   const f = $('file').files[0];
-  if (!f) return note('<span class="err">Choose a file first.</span>');
+  if (!f) return;
   const buf = new Uint8Array(await f.arrayBuffer());
   let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
   note('Uploading…');
   const r = await fetch('/api/upload', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ file_base64: btoa(bin) }) });
   const j = await r.json().catch(() => ({ ok: false, errors: ['Bad response from server'] }));
-  if (!j.ok) return note('<span class="err"><b>Nothing was sent to creators.</b> Please fix the file:</span><ul>' + (j.errors || []).map((e) => '<li>' + esc(e) + '</li>').join('') + '</ul>');
-  note(`Outreach started: <b>${j.sent}</b> of <b>${j.invites}</b> offers sent${j.replaced?.length ? ` (restarted ${j.replaced.length} existing invitation IDs)` : ''}.`);
+  $('file').value = '';
+  if (!j.ok) return note('<span class="err">Nothing sent. Fix the file:</span><ul>' + (j.errors || []).map((e) => '<li>' + esc(e) + '</li>').join('') + '</ul>');
+  note(`<b>${j.sent}/${j.invites}</b> offers sent.`);
   load();
 };
 $('refresh').onclick = load;
 
-// hover tooltips
 const tip = $('tip');
 document.addEventListener('mousemove', (e) => {
   const t = e.target.closest('[data-tip]');
   if (!t || !t.dataset.tip) { tip.style.display = 'none'; return; }
   tip.textContent = t.dataset.tip; tip.style.display = 'block';
-  const x = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8);
-  tip.style.left = x + 'px'; tip.style.top = (e.clientY + 14) + 'px';
+  tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px';
+  tip.style.top = (e.clientY + 16) + 'px';
 });
 
 load();
