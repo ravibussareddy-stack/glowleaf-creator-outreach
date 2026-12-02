@@ -107,16 +107,38 @@
   .ins b { display:block; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:700; }
   .ins span span { font-size:14px; font-weight:600; }
 
-  /* ---------- page 2: escalations ---------- */
-  .escgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:12px; align-content:start; padding:16px; }
-  .esc { padding:16px; display:flex; flex-direction:column; gap:8px; }
+  /* ---------- page 2: escalations (list left, reason + thread right) ---------- */
+  .escwrap { display:grid; grid-template-columns:minmax(250px, 320px) 1fr; gap:14px; }
+  .esclist { display:flex; flex-direction:column; gap:10px; padding:14px; }
+  .esc { padding:14px 16px; display:flex; flex-direction:column; gap:6px; cursor:pointer; text-align:left; font:inherit; color:inherit; border:0; width:100%; }
+  .esc.on { outline:2px solid var(--s-escalated); outline-offset:-2px; }
   .esc .top { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
   .esc .who { font-weight:700; font-size:15px; }
   .esc .id { font-size:12px; color:var(--ink-2); }
+  .esc .when { font-size:12px; color:var(--muted); }
   .tag { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; border-radius:999px; padding:3px 10px; background:var(--s-escalated); color:#fff; width:fit-content; }
-  .meta { display:grid; grid-template-columns:auto 1fr; gap:3px 12px; font-size:12px; margin:0; }
-  .meta dt { color:var(--ink-2); } .meta dd { margin:0; font-weight:600; }
-  .esc a { color:var(--blue); font-weight:600; text-decoration:none; font-size:12px; }
+  .escdetail { padding:0; overflow:hidden; }
+  .escdetail .head { padding:16px 18px 12px; border-bottom:1px solid var(--line); display:flex; flex-direction:column; gap:10px; flex:none; }
+  .escdetail .head .top { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; flex-wrap:wrap; }
+  .escdetail .head h2 { margin:0; font-size:18px; }
+  .why { border-radius:14px; padding:12px 14px; background:color-mix(in srgb, var(--s-escalated) 12%, var(--page)); border:1px solid color-mix(in srgb, var(--s-escalated) 35%, transparent); display:flex; flex-direction:column; gap:4px; font-size:13px; }
+  .why b { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--s-escalated); }
+  .why .rule { color:var(--ink-2); font-size:12px; }
+  .meta { display:flex; flex-wrap:wrap; gap:4px 18px; font-size:12px; margin:0; }
+  .meta span { color:var(--ink-2); } .meta b { color:var(--ink); font-weight:600; }
+  .thread { padding:16px 18px; display:flex; flex-direction:column; gap:12px; }
+  .thread > * { flex:none; }
+  .mail { max-width:min(640px, 86%); border-radius:16px; padding:10px 14px; font-size:13px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .mail .mh { display:flex; gap:10px; justify-content:space-between; font-size:11px; color:var(--muted); margin-bottom:4px; white-space:normal; }
+  .mail .mh b { color:var(--ink-2); font-weight:700; }
+  .mail.out { align-self:flex-end; background:var(--soft); border:1px solid var(--line); }
+  .mail.in { align-self:flex-start; background:color-mix(in srgb, var(--blue) 9%, var(--page)); border:1px solid color-mix(in srgb, var(--blue) 25%, transparent); }
+  .mail.trigger { border:2px solid var(--s-escalated); }
+  .mail .flag { display:inline-block; margin-top:6px; font-size:11px; font-weight:700; color:var(--s-escalated); white-space:normal; }
+  .escnote { align-self:center; font-size:12px; color:var(--s-escalated); font-weight:700; padding:4px 12px; border-radius:999px; background:color-mix(in srgb, var(--s-escalated) 12%, transparent); }
+  .escdetail .foot { border-top:1px solid var(--line); padding:12px 18px; flex:none; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; font-size:12px; color:var(--muted); }
+  .escdetail .foot a { color:var(--blue); font-weight:700; text-decoration:none; font-size:13px; }
+  @media (max-width:980px) { .escwrap { grid-template-columns:1fr; } .esclist { flex-direction:row; overflow-x:auto; } .esc { min-width:230px; } }
 
   /* ---------- tables ---------- */
   table { width:100%; border-collapse:collapse; font-size:13px; }
@@ -261,7 +283,10 @@
 
   <section class="page" id="p-esc" data-nav="nav-esc">
     <div class="ph"><div><h1>Escalated</h1><p>Requests outside the brief. The system neither agreed nor refused; the creator was told it is with the team.</p></div></div>
-    <div class="scene peach fill scroll" id="t-esc"><i class="blob a"></i><i class="blob b"></i><div class="escgrid" id="esc"></div></div>
+    <div class="escwrap fill" id="t-esc">
+      <div class="scene peach scroll"><i class="blob a"></i><i class="blob b"></i><div class="esclist" id="esc"></div></div>
+      <div class="card escdetail" id="escDetail"></div>
+    </div>
   </section>
 
   <section class="page" id="p-collab" data-nav="nav-collab">
@@ -394,26 +419,65 @@ function renderInsights(j) {
 }
 
 // ---------------- page 2: escalations ----------------
+// Left: every escalation. Right: why it was escalated and the whole email thread.
+let escSel = null;
+const when = (v) => (v ? new Date(v).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–');
+const KIND_NAME = { offer: 'Opening offer', reminder: 'Reminder', counter: 'Counter-offer', counter_final: 'Final counter', agree_ask: 'Agreed to their fee', restate: 'Offer restated', clarify: 'Asked to clarify', confirm: 'Confirmation', polite_no: 'Polite no', thanks_decline: 'Thanks', closed: 'Closed', holding: 'Holding reply', budget_hold: 'Holding reply (budget)' };
+function escReason(i) {
+  return i.escalation ?? { code: 'out_of_brief', title: 'Outside the brief', explain: 'The creator asked for something the offer does not cover.', detail: (i.notes || []).at(-1) };
+}
 function renderEscalations(j) {
   const list = allInvites(j).filter((i) => i.status === 'ESCALATED').sort((a, b) => String(b.escalated_at).localeCompare(String(a.escalated_at)));
   $('escBadge').hidden = !list.length; $('escBadge').textContent = list.length;
-  const topic = (i) => {
-    const n = (i.notes || []).join(' ');
-    return /exclusiv/i.test(n) ? 'Exclusivity' : /ad reuse|ad_reuse/i.test(n) ? 'Ad usage' : /could not be sent/.test(n) ? 'Email undeliverable' : 'Other request';
-  };
-  $('esc').innerHTML = list.length ? list.map((i) => `
-    <div class="glass esc">
-      <div class="top"><span class="who">${esc(i.creator)}${i.test ? '<span class="testtag">TEST</span>' : ''}</span><span class="id num">${esc(i.invite_id)}</span></div>
-      <span class="tag">${esc(topic(i))}</span>
-      <dl class="meta">
-        <dt>Campaign</dt><dd>${esc(i.campaign)}</dd>
-        <dt>Scope</dt><dd>${esc(i.deliverables)}</dd>
-        <dt>Current offer</dt><dd class="num">${inr(i.offered_fee)} <span class="sub">std ${inrK(i.standard_fee)} · max ${inrK(i.max_fee)}</span></dd>
-        <dt>Their asks</dt><dd class="num">${i.asks?.length ? i.asks.map(inrK).join(' → ') : '–'}</dd>
-        <dt>Escalated</dt><dd>${i.escalated_at ? new Date(i.escalated_at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–'}</dd>
-      </dl>
-      <a href="mailto:${esc(i.email)}?subject=${encodeURIComponent(`[${i.invite_id}] Collaboration invitation: ${i.campaign}`)}">Reply to ${esc(i.email)} →</a>
-    </div>`).join('') : '<p class="empty">Nothing escalated. Every reply so far fit the brief.</p>';
+  if (!list.length) {
+    $('esc').innerHTML = '<p class="empty">Nothing escalated.</p>';
+    $('escDetail').innerHTML = '<p class="empty">Every reply so far fit the brief.</p>';
+    return;
+  }
+  if (!list.some((i) => i.invite_id === escSel)) escSel = list[0].invite_id;
+  $('esc').innerHTML = list.map((i) => `
+    <button class="glass esc${i.invite_id === escSel ? ' on' : ''}" data-esc="${esc(i.invite_id)}" aria-pressed="${i.invite_id === escSel}">
+      <span class="top"><span class="who">${esc(i.creator)}${i.test ? '<span class="testtag">TEST</span>' : ''}</span><span class="id num">${esc(i.invite_id)}</span></span>
+      <span class="tag">${esc(escReason(i).title)}</span>
+      <span class="when">${esc(i.campaign)} · ${when(i.escalated_at)}</span>
+    </button>`).join('');
+  $('esc').querySelectorAll('[data-esc]').forEach((b) => b.addEventListener('click', () => { escSel = b.dataset.esc; renderEscalations(j); }));
+  renderEscDetail(list.find((i) => i.invite_id === escSel));
+}
+function renderEscDetail(i) {
+  const r = escReason(i);
+  const thread = i.thread ?? [];
+  // The creator message that triggered the escalation: the last one they sent.
+  const trig = thread.map((m) => m.dir).lastIndexOf('in');
+  const msgs = thread.map((m, k) => {
+    const mine = m.dir === 'out';
+    const head = mine ? `<b>Glowleaf → ${esc(i.creator)}</b><span>${esc(KIND_NAME[m.kind] ?? m.kind ?? '')}${m.by === 'ai' ? ' · AI-written' : ''} · ${when(m.at)}</span>`
+                      : `<b>${esc(i.creator)}</b><span>${when(m.at)}</span>`;
+    const body = esc(String(m.text || '').trim());
+    const flag = k === trig ? '<span class="flag">⚑ This message triggered the escalation</span>' : '';
+    return `<div class="mail ${mine ? 'out' : 'in'}${k === trig ? ' trigger' : ''}"><div class="mh">${head}</div>${body}${flag ? '\n' + flag : ''}</div>`;
+  });
+  // Mark the hand-off right after the triggering message.
+  if (trig >= 0) msgs.splice(trig + 1, 0, `<span class="escnote">Escalated to you · ${when(i.escalated_at)}</span>`);
+  else if (thread.length) msgs.push(`<span class="escnote">Escalated to you · ${when(i.escalated_at)}</span>`);
+  const subject = thread.find((m) => m.subject)?.subject ?? `[${i.invite_id}] Collaboration invitation: ${i.campaign}`;
+  $('escDetail').innerHTML = `
+    <div class="head">
+      <div class="top"><h2>${esc(i.creator)} <span class="sub num">${esc(i.invite_id)}</span></h2><span class="tag">${esc(r.title)}</span></div>
+      <div class="why"><b>Why it was escalated</b><span>${esc(r.explain)}</span>${r.detail ? `<span class="rule">System note: ${esc(r.detail)}</span>` : ''}</div>
+      <div class="meta">
+        <span>Campaign <b>${esc(i.campaign)}</b></span>
+        <span>Scope <b>${esc(i.deliverables)}</b></span>
+        <span>Current offer <b class="num">${inr(i.offered_fee)}</b></span>
+        <span>Std / max <b class="num">${inrK(i.standard_fee)} / ${inrK(i.max_fee)}</b></span>
+        <span>Their asks <b class="num">${i.asks?.length ? i.asks.map(inrK).join(' → ') : '–'}</b></span>
+      </div>
+    </div>
+    <div class="thread scroll fill">${msgs.length ? msgs.join('') : `<p class="empty">No emails saved for this invitation yet (it was escalated before threads were recorded).</p>${r.creator_message ? `<div class="mail in trigger"><div class="mh"><b>${esc(i.creator)}</b></div>${esc(r.creator_message)}\n<span class="flag">⚑ This message triggered the escalation</span></div>` : ''}`}</div>
+    <div class="foot"><span>The system has not agreed or refused. The creator was told it is with the team.</span><a href="mailto:${esc(i.email)}?subject=${encodeURIComponent(subject.startsWith('Re:') ? subject : 'Re: ' + subject)}">Reply to ${esc(i.creator.split(' ')[0])} in this thread →</a></div>`;
+  // Open the thread at the message that caused the escalation (scrolls only the thread, not the page).
+  const box = $('escDetail').querySelector('.thread'), hit = box?.querySelector('.mail.trigger');
+  if (box && hit) box.scrollTop = Math.max(0, hit.offsetTop - box.offsetTop - 60);
 }
 
 // ---------------- page 3: collaborators ----------------

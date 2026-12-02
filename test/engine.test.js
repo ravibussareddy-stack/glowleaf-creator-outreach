@@ -224,3 +224,34 @@ test('all emails for one invitation stay in one Gmail thread', async () => {
   assert.equal(sent[2].inReplyTo, '<creator2@mail>');
   assert.deepEqual(sent[2].references, ['<m1@test>', '<creator1@mail>', '<m2@test>', '<creator2@mail>']);
 });
+
+test('escalations keep the email thread and a plain reason for the dashboard', async () => {
+  const { mailer } = recorder();
+  await startCampaign(makeWorkbook({ Creators: CREATORS, Invitations: INVITES }), { mailer });
+  await reply('INV-004', 'Happy to, but would you need exclusivity?', mailer);
+  const s = await state('INV-004');
+  assert.equal(s.status, 'ESCALATED');
+  assert.equal(s.escalation.code, 'exclusivity');
+  assert.deepEqual(s.thread.map((m) => [m.dir, m.kind]), [['out', 'offer'], ['in', null], ['out', 'holding']]);
+  assert.match(s.thread[1].text, /exclusivity/);
+
+  const inv = (await getStatus()).flatMap((b) => b.invitations).find((i) => i.invite_id === 'INV-004');
+  assert.equal(inv.escalation.title, 'Exclusivity');
+  assert.match(inv.escalation.creator_message, /exclusivity/);
+  assert.equal(inv.thread.length, 3);
+  // Threads are only sent for escalations, to keep the status payload small.
+  const other = (await getStatus()).flatMap((b) => b.invitations).find((i) => i.invite_id === 'INV-001');
+  assert.equal(other.thread, undefined);
+});
+
+test('a master-budget hold is escalated with its own reason', async () => {
+  const { mailer } = recorder();
+  await startCampaign(makeWorkbook({ Creators: CREATORS, Invitations: INVITES }), { mailer });
+  const st = await loadState();
+  st.settings = { ...(st.settings ?? {}), master_budget: 1000 };
+  await saveState(st);
+  await reply('INV-001', 'yes', mailer);
+  const s = await state('INV-001');
+  assert.equal(s.status, 'ESCALATED');
+  assert.equal(s.escalation.code, 'master_budget');
+});
