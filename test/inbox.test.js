@@ -11,7 +11,15 @@ function fakeImap(messages) {
     logout: async () => {},
     getMailboxLock: async () => ({ release() {} }),
     search: async () => messages.map((m) => m.uid),
-    fetchOne: async (uid) => {
+    fetched: 0, // full downloads, to check handled messages are not downloaded again
+    async *fetch(uids) {
+      for (const uid of uids) {
+        const m = messages.find((x) => x.uid === uid);
+        if (m) yield { uid, envelope: { subject: m.subject, messageId: m.messageId } };
+      }
+    },
+    async fetchOne(uid) {
+      this.fetched++;
       const m = messages.find((x) => x.uid === uid);
       const source =
         `From: ${m.from}\r\nTo: glowleaf@example.com\r\nSubject: ${m.subject}\r\nMessage-ID: ${m.messageId}\r\n` +
@@ -45,8 +53,10 @@ test('creator reply in the inbox is negotiated, and handled only once', async ()
   assert.equal(r.results[0].status, 'CONFIRMED');
   assert.equal((await loadState()).invites['INV-001'].confirmed_fee, 10000);
 
-  const again = await processInbox({ client: fakeImap(msgs) });
+  const client = fakeImap(msgs);
+  const again = await processInbox({ client });
   assert.equal(again.processed, 0, 'same message is not processed twice');
+  assert.equal(client.fetched, 0, 'a handled message is not downloaded again');
 });
 
 test('own messages, untagged mail and strangers are not acted on', async () => {

@@ -13,6 +13,7 @@ export const maxDuration = 60;
 
 export default async function handler(req, res) {
   if (deny(req, res, 'CRON_SECRET', 'authorization')) return;
+  const startedAt = Date.now();
   let inbox;
   try {
     inbox = await processInbox();
@@ -20,7 +21,7 @@ export default async function handler(req, res) {
     inbox = { ok: false, error: e.message }; // still run reminders/summaries if Gmail is unreachable
   }
   try {
-    return res.status(200).json({ ...(await tick({ improve: /^(1|true)$/.test(String(req.query?.improve ?? '')) })), inbox });
+    return res.status(200).json({ ...(await tick({ startedAt, improve: /^(1|true)$/.test(String(req.query?.improve ?? '')) })), inbox });
   } catch (e) {
     return res.status(500).json({ ok: false, error: e.message, inbox });
   }
