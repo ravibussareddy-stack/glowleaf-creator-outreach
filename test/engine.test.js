@@ -19,17 +19,60 @@ const PROMISE = /\b(will be in touch|get back to you|shortly|next steps|we will 
 
 beforeEach(freshDataDir);
 
-test('bad file: manager told what is wrong, nothing sent to creators', async () => {
+test('a bad row is held under Escalations; the other rows are still sent', async () => {
   const { sent, mailer } = recorder();
   const invites = [...INVITES, { ...INVITES[0], invite_id: 'INV-005', creator_id: 'C999' }];
   const r = await startCampaign(makeWorkbook({ Creators: CREATORS, Invitations: invites }), { mailer });
-  assert.equal(r.ok, false);
-  assert.match(r.errors.join(' '), /C999/);
-  assert.equal(sent.filter((m) => m.to !== 'manager@example.com').length, 0, 'nothing to creators');
-  assert.equal(sent.length, 1, 'one problem report to the manager');
-  assert.match(sent[0].subject, /^\[INV-001, INV-002, INV-003, INV-004, INV-005\] Roster problem: nothing was sent to creators$/);
-  assert.match(sent[0].text, /C999/);
+  assert.equal(r.ok, true);
+  assert.equal(r.sent, 4, 'clean rows go out');
+  assert.deepEqual(r.held.map((h) => h.invite_id), ['INV-005']);
+  const offers = sent.filter((m) => m.to !== 'manager@example.com');
+  assert.equal(offers.length, 4);
+  const report = sent.filter((m) => m.to === 'manager@example.com');
+  assert.equal(report.length, 1, 'one email to the manager about the held row');
+  assert.match(report[0].subject, /^\[INV-005\] Roster problem: invitation held$/);
+  assert.match(report[0].text, /4 of 5 invitations .* were sent/);
+  assert.match(report[0].text, /C999/);
   assert.deepEqual(r.manager_notified, ['manager@example.com']);
+
+  const s = await state('INV-005');
+  assert.equal(s.status, 'ESCALATED');
+  assert.equal(s.last_sent_at, null);
+  const st = await getStatus();
+  const row = st.flatMap((b) => b.invitations).find((i) => i.invite_id === 'INV-005');
+  assert.equal(row.escalation.code, 'roster_problem');
+  assert.match(row.escalation.detail, /C999/);
+});
+
+test('a row with no manager email is held and reported to the other managers', async () => {
+  const { sent, mailer } = recorder();
+  const invites = INVITES.slice(0, 2).map((i, k) => (k === 0 ? { ...i, manager_email: '' } : i));
+  const r = await startCampaign(makeWorkbook({ Creators: CREATORS, Invitations: invites }), { mailer });
+  assert.equal(r.sent, 1);
+  assert.deepEqual(r.held.map((h) => h.invite_id), [invites[0].invite_id]);
+  assert.equal(sent.filter((m) => /Roster problem/.test(m.subject)).length, 1);
+
+  // Once everything settles, the summary skips the row with no manager instead of failing forever.
+  const st = await loadState();
+  st.invites[invites[1].invite_id].status = 'DECLINED';
+  await saveState(st);
+  const before = sent.length;
+  await tick({ mailer, researcher: async () => null, generator: async () => null });
+  const summaries = sent.slice(before).filter((m) => /outreach summary/.test(m.subject));
+  assert.equal(summaries.length, 1);
+  assert.equal(summaries[0].to, 'manager@example.com');
+  const again = await tick({ mailer, researcher: async () => null, generator: async () => null });
+  assert.equal(again.summaries, 0, 'summary marked sent');
+});
+
+test('every row bad: nothing sent to creators, all held', async () => {
+  const { sent, mailer } = recorder();
+  const creators = CREATORS.map((c) => ({ ...c, email: '' }));
+  const r = await startCampaign(makeWorkbook({ Creators: creators, Invitations: INVITES }), { mailer });
+  assert.equal(r.ok, true);
+  assert.equal(r.sent, 0);
+  assert.equal(r.held.length, INVITES.length);
+  assert.ok(sent.every((m) => m.to === 'manager@example.com'));
 });
 
 test('file without an Invitations sheet: error returned, nobody emailed', async () => {

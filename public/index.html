@@ -255,7 +255,7 @@
       <div class="scene skyb" style="padding:12px" id="t-upload"><i class="blob a"></i><i class="blob b"></i>
         <label class="drop glass" for="roster" id="rosterDrop">
           <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
-          <b>Upload roster</b><span>.xlsx with "Creators" and "Invitations" sheets · bad files send nothing</span>
+          <b>Upload roster</b><span>.xlsx with "Creators" and "Invitations" sheets · rows with problems are held</span>
         </label><input id="roster" type="file" accept=".xlsx">
         <label class="chk"><input type="checkbox" id="asTest"> Test upload <span class="sub">(can be hidden; @example.com rosters are always test)</span></label>
         <div class="msg" id="rosterMsg"></div>
@@ -282,7 +282,7 @@
   </section>
 
   <section class="page" id="p-esc" data-nav="nav-esc">
-    <div class="ph"><div><h1>Escalated</h1><p>Requests outside the brief. The system neither agreed nor refused; the creator was told it is with the team.</p></div></div>
+    <div class="ph"><div><h1>Escalated</h1><p>Requests outside the brief, and roster rows held at upload. The system neither agreed nor refused; nothing more goes to the creator until you act.</p></div></div>
     <div class="escwrap fill" id="t-esc">
       <div class="scene peach scroll"><i class="blob a"></i><i class="blob b"></i><div class="esclist" id="esc"></div></div>
       <div class="card escdetail" id="escDetail"></div>
@@ -446,6 +446,7 @@ function renderEscalations(j) {
 }
 function renderEscDetail(i) {
   const r = escReason(i);
+  if (r.code === 'roster_problem') return renderRosterHold(i, r);
   const thread = i.thread ?? [];
   // The creator message that triggered the escalation: the last one they sent.
   const trig = thread.map((m) => m.dir).lastIndexOf('in');
@@ -478,6 +479,30 @@ function renderEscDetail(i) {
   // Open the thread at the message that caused the escalation (scrolls only the thread, not the page).
   const box = $('escDetail').querySelector('.thread'), hit = box?.querySelector('.mail.trigger');
   if (box && hit) box.scrollTop = Math.max(0, hit.offsetTop - box.offsetTop - 60);
+}
+
+// A roster row held at upload: nothing was sent, so there is no thread; show what is missing.
+function renderRosterHold(i, r) {
+  const problems = String(r.detail || '').split(/(?<=\.)\s+/).filter(Boolean);
+  const v = (x) => (x ? esc(x) : '<span class="err">missing</span>');
+  $('escDetail').innerHTML = `
+    <div class="head">
+      <div class="top"><h2>${esc(i.creator || i.creator_id || 'Unknown creator')} <span class="sub num">${esc(i.invite_id)}</span></h2><span class="tag">${esc(r.title)}</span></div>
+      <div class="why"><b>Why it was escalated</b><span>${esc(r.explain)}</span></div>
+      <div class="meta">
+        <span>Campaign <b>${v(i.campaign)}</b></span>
+        <span>Scope <b>${v(i.deliverables)}</b></span>
+        <span>Creator email <b>${v(i.email)}</b></span>
+        <span>Manager <b>${v(i.manager_email)}</b></span>
+        <span>Std / max <b class="num">${inrK(i.standard_fee)} / ${inrK(i.max_fee)}</b></span>
+      </div>
+    </div>
+    <div class="thread scroll fill">
+      <div class="mail in trigger"><div class="mh"><b>What to fix in the roster</b><span>uploaded ${when(i.escalated_at)}</span></div>${problems.map((p) => '• ' + esc(p)).join('\n')}</div>
+      <span class="escnote">No email was sent to this creator</span>
+    </div>
+    <div class="foot"><span>The other rows of that file went out as normal.</span><a href="#" data-go="p-data">Upload the fixed rows →</a></div>`;
+  $('escDetail').querySelector('[data-go]')?.addEventListener('click', (e) => { e.preventDefault(); go('p-data'); });
 }
 
 // ---------------- page 3: collaborators ----------------
@@ -546,12 +571,12 @@ function renderData(j) {
 function applyDefs() {
   for (const [id, text] of Object.entries(DEF)) { const el = $(id); if (el && !el.dataset.tip) el.dataset.tip = text; }
   const more = {
-    't-esc': 'Requests outside the brief (exclusivity, ad usage), deals held by the master budget, and emails that could not be delivered. The system neither agreed nor refused.',
+    't-esc': 'Requests outside the brief (exclusivity, ad usage), deals held by the master budget, emails that could not be delivered, and roster rows held at upload. The system neither agreed nor refused.',
     't-collabchips': 'Creators who confirmed, with totals: agreed fees, average fee, savings against their approved max, and how many of our emails it took to close.',
     't-signals': 'Spearman correlation between how creators reply (speed, length, thanks, questions, time of day) and whether the deal closed. Needs 8+ settled negotiations.',
     't-loop': 'Each counter-offer wording and its expected acceptance rate, learned from replies. Fees never change; only the wording does.',
     't-rates': 'Roster average fee per format, with a web-research midpoint for comparison (evidence only), and the Gemini usage behind the cost estimate.',
-    't-upload': 'Upload the campaign roster (.xlsx). Invalid files are rejected and nothing is sent.',
+    't-upload': 'Upload the campaign roster (.xlsx). Rows with problems are held under Escalations; the rest are sent. An unreadable file is rejected and nothing is sent.',
     't-history': 'Past creator conversations in any common format. Used for learning, never shown publicly.',
     'hideTest': 'Leave out demo and test uploads from every number and page.',
   };
@@ -622,7 +647,8 @@ async function uploadRoster(f) {
   const r = await fetch('/api/upload' + ($('asTest').checked ? '?test=1' : ''), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ file_base64: await toB64(f) }) });
   const j = await r.json().catch(() => ({ ok: false, errors: ['Bad response from server'] }));
   $('roster').value = '';
-  $('rosterMsg').innerHTML = j.ok ? `<b>${j.sent}/${j.invites}</b> offers sent${j.test ? ' · marked as test data' : ''}.` : `<span class="err">Nothing sent.</span> ${esc((j.errors || []).join(' · '))}`;
+  const heldMsg = j.held?.length ? ` <span class="err">${j.held.length} held</span> (see Escalations): ${esc(j.held.map((h) => `${h.invite_id}: ${h.problems.join(' ')}`).join(' · '))}` : '';
+  $('rosterMsg').innerHTML = j.ok ? `<b>${j.sent}/${j.invites + (j.held?.length ?? 0)}</b> offers sent${j.test ? ' · marked as test data' : ''}.${heldMsg}` : `<span class="err">Nothing sent.</span> ${esc((j.errors || []).join(' · '))}`;
   load(true);
 }
 $('roster').onchange = () => $('roster').files[0] && uploadRoster($('roster').files[0]);
@@ -660,7 +686,7 @@ document.addEventListener('mousemove', (e) => {
 
 // ---------------- tour ----------------
 const STEPS = [
-  ['t-upload', 'Start here', 'Upload a roster to send offers. Bad files are rejected and nothing goes out. Tick "Test upload" for trial runs; a sample roster is linked below.', 'p-data'],
+  ['t-upload', 'Start here', 'Upload a roster to send offers. Rows with problems are held under Escalations; the rest go out. Tick "Test upload" for trial runs; a sample roster is linked below.', 'p-data'],
   ['hideTest', 'Hide test data', 'Demo and test uploads are tagged TEST. Switch this on to see only real campaigns in every number and page.'],
   ['nav-data', 'Page navigator', 'Jump between the five pages here, or just scroll: each page snaps into place. Keys 1–5 work too.'],
   ['t-kpis', 'Key numbers', 'Cost of running the system (AI & processing), spend on creators, your master budget (click it to set), onboarded, win rate, wins/losses, savings and reader disagreement. Hover any tile for its definition.'],
